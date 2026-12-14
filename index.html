@@ -12,6 +12,7 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script>try { if (localStorage.getItem('uncle-tony-payments-lock')) document.documentElement.classList.add('is-locked'); } catch (e) {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -258,8 +259,75 @@
     position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px);
     background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px; font-weight: 600; font-size: 14px;
     opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: calc(100vw - 32px);
+    display: flex; align-items: center; gap: 14px; z-index: 50;
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.show.has-act { pointer-events: auto; }
+  .toast button { all: unset; cursor: pointer; font-weight: 800; color: var(--php-soft); padding: 4px 2px; white-space: nowrap; }
+
+  /* Sync reminder bar */
+  .syncbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between;
+    margin: -8px 0 18px; padding: 12px 16px; border-radius: 14px; background: var(--usd-soft); color: var(--ink); font-size: 14px; font-weight: 600; }
+  .syncbar .btn { background: var(--surface); }
+
+  /* Quick actions and phone cards */
+  .quick { display: inline-flex; gap: 6px; }
+  .btn-go { background: var(--php); color: #fff; border-color: var(--php); }
+  .btn-go:hover { opacity: .9; border-color: var(--php); }
+  @media (prefers-color-scheme: dark) { .btn-go { color: #0D131A; } }
+  .cards { display: none; gap: 12px; }
+  .card { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 16px; display: grid; gap: 10px; cursor: pointer; }
+  .card-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  .card-head h4 { margin: 0; font-size: 16px; font-weight: 800; }
+  .card-head small { display: block; color: var(--ink-2); font-size: 13px; font-weight: 500; }
+  .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; font-size: 13px; }
+  .card-grid span { display: block; color: var(--ink-2); font-size: 12px; font-weight: 600; }
+  .card-grid b { font-size: 15px; font-weight: 800; }
+  .card-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+  @media (max-width: 640px) {
+    #panel-ledger .table-wrap, #panel-ledger .table-note { display: none; }
+    .cards { display: grid; }
+    .wrap { padding: 20px 14px 56px; }
+    .hero { padding: 20px 16px; }
+    .actions { width: 100%; }
+    .actions .btn { flex: 1 1 auto; justify-content: center; }
+  }
+  /* Catch-up planner */
+  .plan { margin-top: 18px; padding: 16px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); }
+  .plan h3 { font-size: 15px; font-weight: 800; margin-bottom: 2px; }
+  .plan > p { margin: 0 0 12px; font-size: 13px; color: var(--ink-2); }
+  .plan-row { display: grid; grid-template-columns: 1fr 170px auto; gap: 10px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .plan-row b { font-weight: 800; }
+  .plan-row small { display: block; color: var(--ink-2); font-size: 13px; }
+  .plan-row input { width: 100%; height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 16px; -webkit-appearance: none; appearance: none; display: block; text-align: left; }
+  .plan-row label { font-size: 12px; font-weight: 600; color: var(--ink-2); display: grid; gap: 4px; }
+  .plan-row .quick { justify-content: flex-end; }
+  @media (max-width: 640px) { .plan-row { grid-template-columns: 1fr 1fr; } .plan-row > div:first-child { grid-column: 1 / -1; } }
+  .chip--plan { background: var(--usd-soft); color: var(--usd); }
+
+  /* App lock */
+  .lock { position: fixed; inset: 0; z-index: 100; display: none; place-items: center; background: var(--bg); padding: 24px; }
+  html.is-locked .lock { display: grid; }
+  html.is-locked .wrap, html.is-locked .syncbar, html.is-locked dialog, html.is-locked .toast { visibility: hidden; }
+  .lock-box { width: min(360px, 100%); text-align: center; display: grid; gap: 14px; justify-items: center; }
+  .lock-box img { width: 64px; height: 64px; border-radius: 14px; }
+  .lock-box h2 { font-size: 22px; font-weight: 800; }
+  .lock-box form { display: flex; gap: 8px; width: 100%; }
+  .lock-box input { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-size: 20px; letter-spacing: .3em; text-align: center; -webkit-appearance: none; appearance: none; }
+
+  /* Exchange rate chart */
+  .chart-box { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 20px; margin-bottom: 16px; position: relative; }
+  .chart-box h3 { font-size: 16px; font-weight: 700; }
+  .chart-box > p { margin: 4px 0 12px; color: var(--ink-2); font-size: 13px; }
+  .chart-box svg { width: 100%; height: auto; display: block; overflow: visible; touch-action: pan-y; }
+  .chart-box .grid line { stroke: var(--line); stroke-width: 1; }
+  .chart-box .axis text { fill: var(--ink-2); font-size: 12px; font-family: inherit; }
+  .chart-tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); padding: 8px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; line-height: 1.4; white-space: nowrap; transform: translate(-50%, -110%); }
+  .gain { color: var(--php); font-weight: 700; }
+  .loss { color: var(--late); font-weight: 700; }
+  .ocr-status { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+
+  .label-row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
   footer { margin-top: 40px; font-size: 13px; color: var(--ink-2); }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -283,8 +351,17 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
         Export to Excel
       </button>
+      <button class="btn" id="btn-statement" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+        Statement
+      </button>
     </div>
   </header>
+
+  <div class="syncbar" id="syncbar" hidden>
+    <span id="sync-text"></span>
+    <button class="btn btn-small" type="button" id="sync-save">Save to Files</button>
+  </div>
 
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-head">
@@ -292,6 +369,7 @@
       <span class="progress" id="hero-progress"></span>
     </div>
     <p class="hero-note" id="hero-note" hidden></p>
+    <div class="plan" id="plan" hidden></div>
     <div class="track-scroll"><div class="track" id="track"></div></div>
     <div class="legend" aria-hidden="true">
       <span><i class="l-sent"></i><span id="legend-sent">Sent to recipient</span></span>
@@ -311,6 +389,7 @@
   <nav class="tabs" role="tablist" aria-label="Views">
     <button class="tab" role="tab" aria-selected="true" aria-controls="panel-ledger" id="tab-ledger">Payment ledger</button>
     <button class="tab" role="tab" aria-selected="false" aria-controls="panel-fees" id="tab-fees">Fees and bank charges</button>
+    <button class="tab" role="tab" aria-selected="false" aria-controls="panel-rates" id="tab-rates">Exchange rate</button>
     <button class="tab" role="tab" aria-selected="false" aria-controls="panel-schedule" id="tab-schedule">Amortization schedule</button>
     <button class="tab" role="tab" aria-selected="false" aria-controls="panel-settings" id="tab-settings">Settings and backup</button>
   </nav>
@@ -318,11 +397,23 @@
   <section class="panel" id="panel-ledger" role="tabpanel" aria-labelledby="tab-ledger">
     <div class="table-wrap"><table id="ledger"></table></div>
     <p class="table-note">Select any row to record or edit that month's payment.</p>
+    <div class="cards" id="cards"></div>
   </section>
 
   <section class="panel" id="panel-fees" role="tabpanel" aria-labelledby="tab-fees" hidden>
     <div class="table-wrap"><table id="fees"></table></div>
     <p class="table-note" id="fees-note"></p>
+  </section>
+
+  <section class="panel" id="panel-rates" role="tabpanel" aria-labelledby="tab-rates" hidden>
+    <div class="chart-box">
+      <h3>BPI rate used for each installment</h3>
+      <p id="rate-sub"></p>
+      <div id="rate-chart"></div>
+      <div class="chart-tip" id="rate-tip" hidden></div>
+    </div>
+    <div class="table-wrap"><table id="rates"></table></div>
+    <p class="table-note">"Effect of rate" compares each conversion with the previous month's rate: how many more (or fewer) dollars the same pesos bought.</p>
   </section>
 
   <section class="panel" id="panel-schedule" role="tabpanel" aria-labelledby="tab-schedule" hidden>
@@ -358,22 +449,62 @@
       </form>
 
       <div class="box">
-        <h3>Backup and restore</h3>
-        <p>Your records and attached photos are saved in this browser only. Download a backup regularly (it includes the photos), and restore it to move everything to another device.</p>
+        <h3>Sync and backup</h3>
+        <p>Records and photos are saved on this device only. To use the app on both your iPhone and iPad, tap Save to Files on one device and choose iCloud Drive, then use Open a backup on the other. Opening a backup merges it with what is already here, keeping the newer version of each payment.</p>
         <p class="muted" id="storage-info" style="font-size:13px;margin:0"></p>
         <div class="row-actions">
-          <button class="btn" type="button" id="btn-backup">Download backup</button>
-          <button class="btn" type="button" id="btn-restore">Restore from backup</button>
+          <button class="btn btn-primary" type="button" id="btn-backup">Save to Files or iCloud</button>
+          <button class="btn" type="button" id="btn-restore">Open a backup</button>
           <input type="file" id="restore-file" accept="application/json,.json" hidden>
         </div>
         <div class="row-actions" style="margin-top:28px">
           <button class="btn btn-danger" type="button" id="btn-reset">Erase all records</button>
         </div>
       </div>
+
+      <div class="box">
+        <h3>Google Drive sync</h3>
+        <p id="gd-status">Keep your iPhone, iPad and computer in step automatically. Records and photos go to a "Payments to Uncle Tony" folder in your Google Drive.</p>
+        <div class="fields" id="gd-key-row" hidden>
+          <label class="field wide">Google sign-in key (Client ID)<input type="text" id="gd-client" autocomplete="off" placeholder="…apps.googleusercontent.com"></label>
+        </div>
+        <div class="row-actions">
+          <button class="btn btn-primary" type="button" id="gd-connect">Connect Google Drive</button>
+          <button class="btn" type="button" id="gd-sync" hidden>Sync now</button>
+          <button class="btn btn-danger" type="button" id="gd-off" hidden>Disconnect</button>
+        </div>
+      </div>
+
+      <div class="box">
+        <h3>App lock</h3>
+        <p id="lock-status">Ask for a passcode (or Face ID) when the app opens. This hides the screen from others; it does not encrypt your records.</p>
+        <div class="fields">
+          <label class="field">New passcode (4 to 8 digits)<input type="password" inputmode="numeric" autocomplete="new-password" id="lk-new" maxlength="8"></label>
+          <label class="field">Type it again<input type="password" inputmode="numeric" autocomplete="new-password" id="lk-again" maxlength="8"></label>
+          <label class="field">Lock again after
+            <select id="lk-after"><option value="1">1 minute away</option><option value="5" selected>5 minutes away</option><option value="15">15 minutes away</option><option value="60">1 hour away</option></select></label>
+        </div>
+        <p class="error" id="lk-error" hidden></p>
+        <div class="row-actions">
+          <button class="btn btn-primary" type="button" id="lk-set">Turn on lock</button>
+          <button class="btn" type="button" id="lk-bio" hidden>Also use Face ID</button>
+          <button class="btn" type="button" id="lk-now" hidden>Lock now</button>
+          <button class="btn btn-danger" type="button" id="lk-off" hidden>Turn off lock</button>
+        </div>
+      </div>
+
+      <div class="box">
+        <h3>Calendar reminders</h3>
+        <p>Adds the buyer's remaining due dates and your planned send dates to your phone's calendar, each with an alert. Run it again after you change plans; it updates the same events.</p>
+        <div class="fields">
+          <label class="field">Alert this many days before<input type="number" min="0" max="14" step="1" id="ics-days" value="3" inputmode="numeric"></label>
+        </div>
+        <div class="row-actions"><button class="btn" type="button" id="btn-ics">Add reminders to Calendar</button></div>
+      </div>
     </div>
   </section>
 
-  <footer>Amounts in USD are rounded to the cent. Records stay on this device unless you download a backup.</footer>
+  <footer>Amounts in USD are rounded to the cent. Records stay on this device unless you sync with Google Drive or save a backup.</footer>
 </div>
 
 <dialog id="dlg" aria-labelledby="dlg-title">
@@ -395,14 +526,18 @@
       <div class="dlg-group">
         <h4>Buyer to SPA</h4>
         <div class="fields">
-          <label class="field">Date buyer paid<input type="date" id="f-received"></label>
-          <label class="field">Penalty (PHP)<input type="number" step="0.01" min="0" id="f-penalty"><span class="hint" id="f-penalty-hint"></span></label>
-          <label class="field wide">Amount received (PHP)<input type="number" step="0.01" min="0" id="f-amount">
+          <label class="field"><span class="label-row">Date buyer paid<button type="button" class="inline-link" data-today="f-received">Today</button></span><input type="date" id="f-received"></label>
+          <label class="field">Penalty (PHP)<input type="number" step="0.01" min="0" id="f-penalty" inputmode="decimal"><span class="hint" id="f-penalty-hint"></span></label>
+          <label class="field wide">Amount received (PHP)<input type="number" step="0.01" min="0" id="f-amount" inputmode="decimal">
             <button type="button" class="inline-link" id="f-fill">Use expected amount</button></label>
           <div class="doc-slot">
             <div class="doc-head"><span>Deposit slip or email screenshot from the buyer</span>
               <div class="doc-btns"><button type="button" class="btn btn-small" data-cam="buyer">Scan with camera</button><button type="button" class="btn btn-small" data-pick="buyer">Choose photo or file</button></div></div>
             <div class="thumbs" id="thumbs-buyer"></div>
+            <div class="row-actions" style="margin-top:10px;align-items:center" id="ocr-row" hidden>
+              <button type="button" class="btn btn-small" id="ocr-btn">Read amount and date from slip</button>
+              <span class="ocr-status" id="ocr-status"></span>
+            </div>
           </div>
         </div>
       </div>
@@ -410,11 +545,11 @@
       <div class="dlg-group">
         <h4>SPA conversion and remittance</h4>
         <div class="fields">
-          <label class="field">Conversion date<input type="date" id="f-conv"></label>
-          <label class="field">BPI rate (PHP per USD)<input type="number" step="0.0001" min="0" id="f-rate" placeholder="e.g. 57.85"></label>
-          <label class="field">SPA service fee (USD)<input type="number" step="0.01" min="0" id="f-fee"><span class="hint">Not reduced by the bank charge</span></label>
-          <label class="field">Bank charge (USD)<input type="number" step="0.01" min="0" id="f-bank"><span class="hint" id="f-bank-hint">Taken from the amount sent</span></label>
-          <label class="field"><span id="f-sent-label">Date sent to recipient</span><input type="date" id="f-sent"></label>
+          <label class="field"><span class="label-row">Conversion date<button type="button" class="inline-link" data-today="f-conv">Today</button></span><input type="date" id="f-conv"></label>
+          <label class="field">BPI rate (PHP per USD)<input type="number" step="0.0001" min="0" id="f-rate" placeholder="e.g. 57.85" inputmode="decimal"><button type="button" class="inline-link" id="f-lastrate" hidden></button></label>
+          <label class="field">SPA service fee (USD)<input type="number" step="0.01" min="0" id="f-fee" inputmode="decimal"><span class="hint">Not reduced by the bank charge</span></label>
+          <label class="field">Bank charge (USD)<input type="number" step="0.01" min="0" id="f-bank" inputmode="decimal"><span class="hint" id="f-bank-hint">Taken from the amount sent</span></label>
+          <label class="field"><span class="label-row"><span id="f-sent-label">Date sent to recipient</span><button type="button" class="inline-link" data-today="f-sent">Today</button></span><input type="date" id="f-sent"></label>
           <label class="field">Reference or transaction number<input type="text" id="f-ref" autocomplete="off"></label>
           <div class="doc-slot">
             <div class="doc-head"><span>Remittance receipt</span>
@@ -427,7 +562,10 @@
       <p class="error" id="pay-error" hidden></p>
     </div>
     <div class="dlg-foot">
-      <button type="button" class="btn btn-quiet btn-danger" id="f-clear">Clear this record</button>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button type="button" class="btn btn-quiet btn-danger" id="f-clear">Clear this record</button>
+        <button type="button" class="btn btn-quiet" id="f-statement">Statement PDF</button>
+      </div>
       <div class="right">
         <button type="button" class="btn" id="f-cancel">Cancel</button>
         <button type="submit" class="btn btn-primary">Save payment</button>
@@ -450,7 +588,26 @@
   </div>
 </dialog>
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="lock" id="lock" role="dialog" aria-modal="true" aria-labelledby="lock-title">
+  <div class="lock-box">
+    <img src="icon.svg" alt="">
+    <h2 id="lock-title">Payments is locked</h2>
+    <button class="btn btn-primary" type="button" id="lock-bio" hidden>Unlock with Face ID</button>
+    <form id="lock-form" autocomplete="off">
+      <input type="password" inputmode="numeric" id="lock-pin" placeholder="Passcode" aria-label="Passcode" maxlength="8">
+      <button class="btn" type="submit">Unlock</button>
+    </form>
+    <p class="error" id="lock-err" hidden></p>
+    <button type="button" class="inline-link" id="lock-forgot">Forgot passcode</button>
+  </div>
+</div>
+
+<dialog id="ask" aria-labelledby="ask-title">
+  <div class="dlg-head"><h3 id="ask-title"></h3><p id="ask-text"></p></div>
+  <div class="dlg-foot" id="ask-btns" style="margin-top:18px"></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-text"></span><button type="button" id="toast-act" hidden></button></div>
 
 <script>
 (() => {
@@ -480,19 +637,30 @@
   let currentN = null;
 
   // ---------- storage ----------
+  // records[n].updated and deleted[n] are timestamps so two devices' backups can be merged
+  function normalize(p) {
+    return {
+      settings: { ...DEFAULT_SETTINGS, ...((p && p.settings) || {}) },
+      records: (p && p.records) || {},
+      deleted: (p && p.deleted) || {},
+      meta: { ...((p && p.meta) || {}) }
+    };
+  }
   function load() {
     try {
       const raw = localStorage.getItem(STORE_KEY);
-      if (raw) {
-        const p = JSON.parse(raw);
-        return { settings: { ...DEFAULT_SETTINGS, ...(p.settings || {}) }, records: p.records || {} };
-      }
+      if (raw) return normalize(JSON.parse(raw));
     } catch (e) { /* fall through to defaults */ }
-    return { settings: { ...DEFAULT_SETTINGS }, records: {} };
+    return normalize(null);
   }
-  function persist() {
+  const nowISO = () => new Date().toISOString();
+  const tms = (x) => (x ? Date.parse(x) || 0 : 0);
+  function persist(changed = true) {
+    if (changed) state.meta.lastChange = nowISO();
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
-    catch (e) { toast('This browser blocked saving. Download a backup to keep your records.'); }
+    catch (e) { toast('This browser blocked saving. Save a backup to Files to keep your records.'); }
+    renderSync();
+    if (changed) scheduleDriveSync();
   }
 
   // ---------- helpers ----------
@@ -505,6 +673,9 @@
   const hasVal = (v) => v !== undefined && v !== null && v !== '';
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  function localISO(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
   function todayISO() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -637,9 +808,11 @@
     renderHero(rows, t);
     renderTotals(t);
     renderLedger(rows, t);
+    renderCards(rows);
     renderFees(rows, t);
     renderSchedule(rows);
     renderCalendar(rows);
+    renderRates(rows);
   }
 
   function renderHeader() {
@@ -680,6 +853,7 @@
       note.hidden = false;
     }
     $('hero-progress').textContent = `${t.receivedCount} of ${rows.length} received, ${t.sentCount} sent`;
+    renderPlan(rows);
 
     const track = $('track');
     track.style.setProperty('--count', rows.length);
@@ -692,6 +866,32 @@
         <span class="seg-month"><b>${monthShort(r.i)}</b>${showYear ? yearOf(r.i) : '&nbsp;'}</span></button>`;
     }).join('');
   }
+
+  function renderPlan(rows) {
+    const held = rows.filter((r) => r.status === 'spa');
+    const box = $('plan');
+    box.hidden = !held.length;
+    if (!held.length) return;
+    const name = esc(state.settings.recipient);
+    const total = held.every((r) => r.net != null) ? fmtUSD(round2(held.reduce((a, r) => a + r.net, 0))) : null;
+    box.innerHTML = `<h3>Catch-up plan</h3>
+      <p>${held.length} remittance${held.length === 1 ? '' : 's'} to send, oldest first${total ? `, ${total} in all to ${name}` : ''}. Pick a date for each; it shows on the calendar below and in your reminders.</p>
+      ${held.map((r) => `<div class="plan-row">
+        <div><b>No. ${r.n} · ${monthLong(r.i)}</b><small>Held ${r.heldDays} day${r.heldDays === 1 ? '' : 's'} · ${r.net != null ? `${fmtUSD(r.net)} to ${name}` : 'BPI rate not entered yet'}</small></div>
+        <label>Plan to send<input type="date" data-plan="${r.n}" value="${esc((state.records[r.n] || {}).planDate || '')}"></label>
+        <span class="quick"><button type="button" class="btn btn-small" data-n="${r.n}">Details</button><button type="button" class="btn btn-small btn-go" data-quick="sent" data-qn="${r.n}">Sent today</button></span>
+      </div>`).join('')}`;
+  }
+  $('plan').addEventListener('change', (e) => {
+    const el = e.target.closest('[data-plan]');
+    if (!el) return;
+    const n = Number(el.dataset.plan);
+    if (!state.records[n]) return;
+    state.records[n] = { ...state.records[n], planDate: el.value, updated: nowISO() };
+    persist();
+    renderCalendar(allRows());
+    toast(el.value ? `Installment ${n} planned for ${fmtDate(el.value)}.` : `Plan date for installment ${n} removed.`);
+  });
 
   function renderTotals(t) {
     const s = state.settings;
@@ -740,7 +940,7 @@
           <td>${r.sentDate ? fmtDate(r.sentDate) : '<span class="muted">—</span>'}</td>
           <td>${proofText(r).map((x) => `<span class="pill">${x}</span>`).join(' ') || '<span class="muted">—</span>'}</td>
           <td>${pill(r)}</td>
-          <td><button type="button" class="btn btn-small" data-n="${r.n}">${r.received ? 'Edit' : 'Record'}</button></td>
+          <td><span class="quick">${quickHtml(r, rows)}<button type="button" class="btn btn-small" data-n="${r.n}">${r.received ? 'Edit' : 'Record'}</button></span></td>
         </tr>`).join('')}
       </tbody>
       <tfoot><tr>
@@ -749,6 +949,75 @@
         <td class="num">${fmtUSD(t.usd)}</td><td class="num">${fmtUSD(t.fees)}</td><td class="num">${fmtUSD(t.bank)}</td><td class="num">${fmtUSD(t.net)}</td>
         <td colspan="4"></td>
       </tr></tfoot>`;
+  }
+
+  // One-tap buttons: "Buyer paid today" for the next unpaid installment (or any overdue one), "Sent today" for held ones
+  function quickHtml(r, rows) {
+    if (r.status === 'spa') return `<button type="button" class="btn btn-small btn-go" data-quick="sent" data-qn="${r.n}">Sent today</button>`;
+    const next = rows.find((x) => !x.received);
+    if (!r.received && (r.status === 'overdue' || (next && next.n === r.n))) {
+      return `<button type="button" class="btn btn-small btn-go" data-quick="paid" data-qn="${r.n}">Buyer paid today</button>`;
+    }
+    return '';
+  }
+
+  function renderCards(rows) {
+    const name = state.settings.recipient;
+    $('cards').innerHTML = rows.map((r) => `
+      <article class="card" data-n="${r.n}">
+        <div class="card-head">
+          <div><h4>No. ${r.n} · ${monthLong(r.i)}</h4><small>Due ${fmtDate(r.due)}${r.received ? ` · paid ${fmtDate(r.received)}` : ''}${r.sentDate ? ` · sent ${fmtDate(r.sentDate)}` : ''}</small></div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">${pill(r)}</div>
+        </div>
+        ${r.received ? `<div class="card-grid">
+          <div><span>Received</span><b class="is-php">${fmtPHP(r.amountPHP)}</b></div>
+          <div><span>Net to ${esc(name)}</span><b class="is-usd">${fmtUSD(r.net)}</b></div>
+          <div><span>BPI rate</span>${r.rate ? r.rate.toFixed(4) : 'Not entered'}</div>
+          <div><span>SPA fee + bank charge</span>${r.usd != null ? `${fmtUSD(r.fee)} + ${fmtUSD(r.bank)}` : '—'}</div>
+        </div>` : (r.accruing ? `<div class="is-late-c" style="font-weight:700;font-size:14px">Penalty so far ${fmtPHP(r.accruing)}</div>` : '')}
+        <div class="card-foot">
+          <span>${proofText(r).map((x) => `<span class="pill">${x}</span>`).join(' ')}</span>
+          <span class="quick">${quickHtml(r, rows)}<button type="button" class="btn btn-small">${r.received ? 'Edit' : 'Record'}</button></span>
+        </div>
+      </article>`).join('');
+  }
+
+  function quickAction(kind, n) {
+    const s = state.settings;
+    const prev = state.records[n] ? JSON.parse(JSON.stringify(state.records[n])) : null;
+    const prevDeleted = state.deleted[n];
+    const t = todayISO();
+    let msg;
+    if (kind === 'paid') {
+      const penalty = autoPenalty(n - 1, t);
+      const amount = round2(Number(s.payment) + penalty);
+      state.records[n] = {
+        rate: '', spaFee: '', bankCharge: '', ref: '', notes: '', ...(prev || {}),
+        receivedDate: t, penalty: '', amountPHP: amount, convDate: (prev && prev.convDate) || t, sentDate: '', updated: nowISO()
+      };
+      msg = `Installment ${n} marked paid today: ${fmtPHP(amount)}${penalty ? ' with penalty' : ''}.`;
+    } else {
+      if (!prev || !hasVal(prev.rate)) {
+        openPayment(n);
+        F.sent.value = t;
+        toast('Enter the BPI rate used, then tap Save payment.');
+        setTimeout(() => F.rate.focus(), 50);
+        return;
+      }
+      state.records[n] = { ...prev, sentDate: t, updated: nowISO() };
+      msg = `Installment ${n} marked sent to ${s.recipient} today.`;
+    }
+    delete state.deleted[n];
+    persist();
+    renderAll();
+    toast(msg, {
+      label: 'Undo',
+      fn: () => {
+        if (prev) state.records[n] = prev; else delete state.records[n];
+        if (prevDeleted) state.deleted[n] = prevDeleted;
+        persist(); renderAll(); toast('Undone.');
+      }
+    });
   }
 
   function renderFees(rows, t) {
@@ -794,7 +1063,10 @@
     const s = state.settings;
     const [y0, m0] = firstYM();
     const lastTermKey = ymKey(dueDate(rows.length - 1));
-    const keys = [lastTermKey, ymKey(todayISO())].concat(rows.filter((r) => r.sentDate).map((r) => ymKey(r.sentDate)));
+    const planOf = (r) => (r.status === 'spa' && (state.records[r.n] || {}).planDate) || '';
+    const keys = [lastTermKey, ymKey(todayISO())]
+      .concat(rows.filter((r) => r.sentDate).map((r) => ymKey(r.sentDate)))
+      .concat(rows.filter(planOf).map((r) => ymKey(planOf(r))));
     const endKey = keys.sort().pop();
     const [ye, me] = endKey.split('-').map(Number);
     const count = Math.max(rows.length, (ye - y0) * 12 + (me - m0) + 1);
@@ -804,10 +1076,12 @@
       const d = new Date(Date.UTC(y0, m0 - 1 + k, 1));
       const key = d.toISOString().slice(0, 7);
       const sent = rows.filter((r) => r.sentDate && ymKey(r.sentDate) === key);
-      const dueHere = rows.filter((r) => ymKey(r.due) === key && r.status !== 'sent');
+      const dueHere = rows.filter((r) => ymKey(r.due) === key && r.status !== 'sent' && !planOf(r));
+      const planHere = rows.filter((r) => planOf(r) && ymKey(planOf(r)) === key);
       const label = d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
       const yr = (k === 0 || d.getUTCMonth() === 0) ? ` ${d.getUTCFullYear()}` : '';
       const chips = sent.map((r) => `<button type="button" class="chip" data-n="${r.n}" title="Installment ${r.n} sent ${esc(fmtDate(r.sentDate))}">No. ${r.n} sent</button>`)
+        .concat(planHere.map((r) => `<button type="button" class="chip chip--plan" data-n="${r.n}" title="Installment ${r.n} planned for ${esc(fmtDate(planOf(r)))}">No. ${r.n} planned</button>`))
         .concat(dueHere.map((r) => `<button type="button" class="chip chip--due" data-n="${r.n}" title="Installment ${r.n} not yet sent">No. ${r.n} ${r.received ? 'held' : 'due'}</button>`)).join('');
       cells.push(`<div class="cal-m${key === nowKey ? ' is-now' : ''}${key > lastTermKey ? ' is-after' : ''}"><b>${label}${yr}</b>${chips || '<small>Nothing sent</small>'}</div>`);
     }
@@ -912,6 +1186,7 @@
     renderThumbs();
   }
   function renderThumbs() {
+    $('ocr-row').hidden = !draft.buyer.some((id) => ((draft.meta[id] || {}).type || '').startsWith('image/'));
     ['buyer', 'remit'].forEach((kind) => {
       $(`thumbs-${kind}`).innerHTML = draft[kind].map((id, k) => {
         const m = draft.meta[id] || {};
@@ -991,6 +1266,10 @@
     F.sent.value = rec.sentDate || '';
     F.ref.value = rec.ref || '';
     F.notes.value = rec.notes || '';
+    const lr = lastRate(n);
+    $('f-lastrate').hidden = !lr || hasVal(rec.rate);
+    $('f-lastrate').textContent = lr ? `Use last rate (${lr})` : '';
+    $('f-lastrate').dataset.rate = lr || '';
     F.penalty.dataset.touched = hasVal(rec.penalty) ? '1' : '';
     F.amount.dataset.touched = hasVal(rec.amountPHP) ? '1' : '';
     F.conv.dataset.touched = rec.convDate ? '1' : '';
@@ -1001,6 +1280,25 @@
     loadDraft(n);
     dlg.showModal();
   }
+
+  function lastRate(exceptN) {
+    const withRate = Object.entries(state.records)
+      .filter(([k, r]) => Number(k) !== exceptN && hasVal(r.rate) && Number(r.rate) > 0)
+      .sort((a, b) => ((a[1].convDate || a[1].receivedDate || '') < (b[1].convDate || b[1].receivedDate || '') ? -1 : 1));
+    return withRate.length ? Number(withRate[withRate.length - 1][1].rate) : null;
+  }
+  $('f-lastrate').addEventListener('click', () => {
+    F.rate.value = $('f-lastrate').dataset.rate;
+    $('f-lastrate').hidden = true;
+    updatePreview();
+  });
+  document.querySelectorAll('[data-today]').forEach((b) => b.addEventListener('click', (e) => {
+    e.preventDefault();
+    const el = $(b.dataset.today);
+    el.value = todayISO();
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }));
 
   function expectedAmount() {
     return round2(Number(state.settings.payment) + (Number(F.penalty.value) || 0));
@@ -1078,8 +1376,11 @@
       sentDate: F.sent.value,
       ref: F.ref.value.trim(),
       notes: F.notes.value.trim(),
-      docs: { buyer: draft.buyer.slice(), remit: draft.remit.slice() }
+      docs: { buyer: draft.buyer.slice(), remit: draft.remit.slice() },
+      planDate: (state.records[currentN] && state.records[currentN].planDate) || '',
+      updated: nowISO()
     };
+    delete state.deleted[currentN];
     draft.added = {};
     persist();
     renderAll();
@@ -1092,6 +1393,7 @@
     const rec = state.records[currentN] || {};
     docDel(((rec.docs && rec.docs.buyer) || []).concat((rec.docs && rec.docs.remit) || [])).catch(() => {});
     delete state.records[currentN];
+    state.deleted[currentN] = nowISO();
     persist();
     renderAll();
     dlg.close();
@@ -1100,9 +1402,11 @@
 
   // Open dialog from track, ledger rows, buttons
   document.addEventListener('click', (e) => {
+    const q = e.target.closest('[data-quick]');
+    if (q) { quickAction(q.dataset.quick, Number(q.dataset.qn)); return; }
     const target = e.target.closest('[data-n]');
     if (!target || !document.body.contains(target)) return;
-    if (target.closest('#track, #cal, #ledger, #fees, #schedule')) openPayment(Number(target.dataset.n));
+    if (target.closest('#track, #cal, #ledger, #fees, #schedule, #cards, #plan, #rates')) openPayment(Number(target.dataset.n));
   });
   $('btn-record').addEventListener('click', () => {
     const rows = allRows();
@@ -1111,7 +1415,7 @@
   });
 
   // ---------- tabs ----------
-  const tabs = ['ledger', 'fees', 'schedule', 'settings'];
+  const tabs = ['ledger', 'fees', 'rates', 'schedule', 'settings'];
   tabs.forEach((name, idx) => {
     $(`tab-${name}`).addEventListener('click', () => selectTab(name));
     $(`tab-${name}`).addEventListener('keydown', (e) => {
@@ -1150,6 +1454,7 @@
     if (!Number.isInteger(next.months) || next.months < 1) { err.textContent = 'Number of months must be a whole number.'; err.hidden = false; return; }
     err.hidden = true;
     state.settings = { ...state.settings, ...next };
+    state.meta.settingsUpdated = nowISO();
     persist();
     renderAll();
     toast('Settings saved.');
@@ -1176,15 +1481,103 @@
     for (let k = 0; k < bin.length; k++) out[k] = bin.charCodeAt(k);
     return out.buffer;
   }
-  $('btn-backup').addEventListener('click', async () => {
+  function markBacked() {
+    state.meta.lastBackup = nowISO();
+    persist(false);
+  }
+  async function saveBackup() {
     let docs = [];
     try { docs = (await docAll()).map((x) => ({ ...x, data: toB64(x.data) })); }
     catch (e) { toast('Photos could not be read, so this backup has records only.'); }
-    const blob = new Blob([JSON.stringify({ app: 'uncle-tony-payments', version: 2, exported: new Date().toISOString(), ...state, docs })], { type: 'application/json' });
-    download(blob, `payments-backup-${todayISO()}.json`);
-    toast(docs.length ? `Backup downloaded with ${docs.length} photo${docs.length === 1 ? '' : 's'}.` : 'Backup downloaded.');
+    const name = `payments-backup-${todayISO()}.json`;
+    const json = JSON.stringify({ app: 'uncle-tony-payments', version: 3, exported: nowISO(), ...state, docs });
+    const file = new File([json], name, { type: 'application/json' });
+    const done = `Backup saved${docs.length ? ` with ${docs.length} photo${docs.length === 1 ? '' : 's'}` : ''}.`;
+    const fallback = () => { download(file, name); markBacked(); toast(done); };
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      const share = () => navigator.share({ files: [file], title: 'Payments backup' })
+        .then(() => { markBacked(); toast(done); })
+        .catch((err) => {
+          if (err && err.name === 'AbortError') return;
+          if (err && err.name === 'NotAllowedError') toast('Backup is ready.', { label: 'Save to Files', fn: share });
+          else fallback();
+        });
+      share();
+    } else {
+      fallback();
+    }
     showStorage();
-  });
+  }
+  $('btn-backup').addEventListener('click', saveBackup);
+  $('sync-save').addEventListener('click', () => (state.meta.driveLinked ? syncDrive(false) : saveBackup()));
+
+  function renderSync() {
+    const bar = $('syncbar');
+    const m = state.meta;
+    if (m.driveLinked) {
+      const behind = tms(m.lastChange) > tms(m.lastDriveSync);
+      const stale = !m.lastDriveSync || Date.now() - tms(m.lastDriveSync) > 12 * 3600e3;
+      const text = behind ? 'You have changes not yet synced to Google Drive.' : stale ? 'Check Google Drive for changes from your other devices.' : '';
+      $('sync-text').textContent = text;
+      $('sync-save').textContent = 'Sync now';
+      bar.hidden = !text || syncing;
+      return;
+    }
+    $('sync-save').textContent = 'Save to Files';
+    if (!Object.keys(state.records).length) { bar.hidden = true; return; }
+    const last = m.lastBackup;
+    const lastDay = last ? localISO(new Date(last)) : '';
+    let text = '';
+    if (!last) text = 'Your records are only on this device. Save a copy to Files or iCloud so the iPhone and iPad can share it.';
+    else if (tms(m.lastChange) > tms(last)) text = `You have changes since your last save to Files on ${fmtDate(lastDay)}.`;
+    else if (daysBetween(lastDay, todayISO()) >= 30) text = `Your last save to Files was ${daysBetween(lastDay, todayISO())} days ago.`;
+    $('sync-text').textContent = text;
+    bar.hidden = !text;
+  }
+
+  // Merge a backup into this device: for each installment keep whichever side changed it last
+  function mergeIn(data) {
+    const rRecs = data.records || {};
+    const rDel = data.deleted || {};
+    const keys = new Set([...Object.keys(state.records), ...Object.keys(state.deleted), ...Object.keys(rRecs), ...Object.keys(rDel)]);
+    let changed = 0;
+    keys.forEach((n) => {
+      const lr = state.records[n];
+      const rr = rRecs[n];
+      const lt = Math.max(tms(lr && lr.updated), tms(state.deleted[n]));
+      const rt = Math.max(tms(rr && rr.updated), tms(rDel[n]));
+      const localHas = lr || state.deleted[n];
+      if (localHas && rt <= lt) return;
+      if (!rr && !rDel[n]) return;
+      if (rr && tms(rr.updated) >= tms(rDel[n])) { state.records[n] = rr; delete state.deleted[n]; }
+      else { delete state.records[n]; state.deleted[n] = rDel[n]; }
+      changed++;
+    });
+    if (data.settings && tms(data.meta && data.meta.settingsUpdated) > tms(state.meta.settingsUpdated)) {
+      state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+      state.meta.settingsUpdated = data.meta.settingsUpdated;
+      changed++;
+    }
+    return changed;
+  }
+
+  function ask(title, text, buttons) {
+    const d = $('ask');
+    return new Promise((resolve) => {
+      let answer = null;
+      $('ask-title').textContent = title;
+      $('ask-text').textContent = text;
+      $('ask-btns').innerHTML = `<div class="right">${buttons.map((b, k) => `<button type="button" class="btn ${b.primary ? 'btn-primary' : ''}" data-k="${k}">${esc(b.label)}</button>`).join('')}</div>`;
+      $('ask-btns').onclick = (e) => {
+        const b = e.target.closest('[data-k]');
+        if (!b) return;
+        answer = buttons[Number(b.dataset.k)].value;
+        d.close();
+      };
+      d.addEventListener('close', () => resolve(answer), { once: true });
+      d.showModal();
+    });
+  }
   $('btn-restore').addEventListener('click', () => $('restore-file').click());
   $('restore-file').addEventListener('change', async (e) => {
     const file = e.target.files[0];
@@ -1193,13 +1586,29 @@
     try {
       const data = JSON.parse(await file.text());
       if (!data || typeof data.settings !== 'object' || typeof data.records !== 'object') throw new Error('shape');
-      if (!confirm('Replace the records and photos in this browser with the backup?')) return;
+      const count = Object.keys(data.records).length;
+      const nDocs = Array.isArray(data.docs) ? data.docs.length : 0;
+      const when = data.exported ? fmtDate(localISO(new Date(data.exported))) : 'an unknown date';
+      const mode = await ask('Open this backup?',
+        `Saved ${when}, with ${count} payment${count === 1 ? '' : 's'} and ${nDocs} photo${nDocs === 1 ? '' : 's'}. Merge keeps the newer version of each payment from this device and the backup. Replace makes this device match the backup exactly.`,
+        [{ label: 'Cancel', value: null }, { label: 'Replace', value: 'replace' }, { label: 'Merge', value: 'merge', primary: true }]);
+      if (!mode) return;
       const docs = Array.isArray(data.docs) ? data.docs.map((x) => ({ ...x, data: fromB64(x.data) })) : [];
-      try { await docClear(); if (docs.length) await docPut(docs); }
-      catch (e) { toast('Records restored, but the photos could not be saved on this device.'); }
-      state = { settings: { ...DEFAULT_SETTINGS, ...data.settings }, records: data.records };
-      persist(); fillSettings(); renderAll(); showStorage();
-      toast(docs.length ? `Backup restored with ${docs.length} photo${docs.length === 1 ? '' : 's'}.` : 'Backup restored.');
+      try { if (mode === 'replace') await docClear(); if (docs.length) await docPut(docs); }
+      catch (e) { toast('Records opened, but the photos could not be saved on this device.'); }
+      let msg;
+      if (mode === 'replace') {
+        state = normalize(data);
+        state.meta.lastChange = state.meta.lastBackup = nowISO();
+        persist(false);
+        msg = 'This device now matches the backup.';
+      } else {
+        const changed = mergeIn(data);
+        persist(changed > 0);
+        msg = changed ? `Merged: ${changed} update${changed === 1 ? '' : 's'} taken from the backup.` : 'Nothing new in that backup. This device is up to date.';
+      }
+      fillSettings(); renderAll(); showStorage();
+      toast(msg);
     } catch (err) {
       toast('That file is not a backup from this app. Choose a .json file made with Download backup.');
     }
@@ -1207,8 +1616,8 @@
   $('btn-reset').addEventListener('click', () => {
     if (!confirm('Erase every recorded payment and photo, and reset the settings? Download a backup first if you might need them.')) return;
     docClear().catch(() => {});
-    state = { settings: { ...DEFAULT_SETTINGS }, records: {} };
-    persist(); fillSettings(); renderAll();
+    state = normalize(null);
+    persist(false); fillSettings(); renderAll();
     toast('All records erased.');
   });
 
@@ -1220,6 +1629,629 @@
       el.textContent = all.length ? `${all.length} photo${all.length === 1 ? '' : 's'} attached, about ${(bytes / 1048576).toFixed(1)} MB.` : 'No photos attached yet.';
     } catch (e) { el.textContent = 'Photos cannot be stored in this browser (private browsing may block it).'; }
   }
+
+  // ---------- sharing helpers ----------
+  const scriptCache = {};
+  function loadScript(src) {
+    if (!scriptCache[src]) {
+      scriptCache[src] = new Promise((resolve, reject) => {
+        const el = document.createElement('script');
+        el.src = src;
+        el.onload = resolve;
+        el.onerror = () => { delete scriptCache[src]; reject(new Error('load')); };
+        document.head.appendChild(el);
+      });
+    }
+    return scriptCache[src];
+  }
+  function shareOrDownload(file, title, doneMsg) {
+    const fallback = () => { download(file, file.name); toast(doneMsg); };
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      const share = () => navigator.share({ files: [file], title })
+        .then(() => toast(doneMsg))
+        .catch((err) => {
+          if (err && err.name === 'AbortError') return;
+          if (err && err.name === 'NotAllowedError') toast(`${title} is ready.`, { label: 'Share', fn: share });
+          else fallback();
+        });
+      share();
+    } else fallback();
+  }
+  const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  // ---------- statement PDF (jsPDF; its built-in font has no peso sign, so amounts say PHP) ----------
+  const JSPDF_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+  const num2 = (n) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pPHP = (n) => (n == null || isNaN(n)) ? '-' : `PHP ${num2(n)}`;
+  const pUSD = (n) => (n == null || isNaN(n)) ? '-' : `USD ${num2(n)}`;
+  const pDate = (iso) => iso ? fmtDate(iso) : '-';
+
+  async function imageForPdf(id) {
+    const x = await docGet(id);
+    if (!x || !/^image\/(jpeg|png)$/.test(x.type)) return null;
+    const url = `data:${x.type};base64,${toB64(x.data)}`;
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    return { url, w: img.naturalWidth, h: img.naturalHeight, fmt: x.type === 'image/png' ? 'PNG' : 'JPEG' };
+  }
+
+  async function makeStatement(n) {
+    try { await loadScript(JSPDF_SRC); }
+    catch (e) { toast('The PDF tool did not load. Check your internet connection and try again.'); return; }
+    const { jsPDF } = window.jspdf;
+    const s = state.settings;
+    const rows = allRows();
+    const t = totals(rows);
+    const name = s.recipient;
+    const landscape = n == null;
+    const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: landscape ? 'landscape' : 'portrait' });
+    const W = doc.internal.pageSize.getWidth();
+    const H = doc.internal.pageSize.getHeight();
+    const M = 16;
+    const teal = [15, 118, 110], ink = [23, 32, 44], ink2 = [86, 99, 117], line = [217, 224, 232];
+
+    const header = (title, sub) => {
+      doc.setFillColor(...teal); doc.rect(0, 0, W, 30, 'F');
+      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(18);
+      doc.text(title, M, 14);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+      doc.text(sub, M, 22);
+      doc.text(`Prepared ${fmtDate(todayISO())}`, W - M, 22, { align: 'right' });
+      doc.setTextColor(...ink);
+    };
+
+    let y;
+    if (!landscape) {
+      const r = rows[n - 1];
+      const rec = state.records[n] || {};
+      header(`Remittance statement: installment ${n} of ${s.months}`, `Payments to ${name} · ${monthLong(r.i)}`);
+      y = 44;
+      const kv = [
+        ['Installment due', `${pPHP(r.amountDue)} on ${pDate(r.due)}`],
+        ['Buyer paid on', pDate(r.received)],
+        ['Amount received from buyer', `${pPHP(r.amountPHP)}${r.penalty ? ` (includes late penalty ${pPHP(r.penalty)})` : ''}`],
+        ['Converted on', pDate(r.convDate)],
+        ['BPI rate', r.rate ? `${r.rate.toFixed(4)} PHP per USD` : 'Not entered'],
+        ['Converted to USD', pUSD(r.usd)],
+        ['Less SPA service fee', r.usd != null ? pUSD(r.fee) : '-'],
+        ['Less bank charge', r.usd != null ? pUSD(r.bank) : '-'],
+        [`Net to ${name}`, pUSD(r.net)],
+        [`Sent to ${name} on`, r.sentDate ? pDate(r.sentDate) : 'Not yet sent'],
+        ['Reference number', r.ref || '-']
+      ];
+      if (r.notes) kv.push(['Notes', r.notes]);
+      doc.setFontSize(11);
+      kv.forEach(([k, v]) => {
+        const strong = k.startsWith('Net to');
+        if (strong) { doc.setFillColor(226, 226, 251); doc.rect(M, y - 6, W - 2 * M, 10, 'F'); }
+        doc.setFont('helvetica', strong ? 'bold' : 'normal'); doc.setTextColor(...(strong ? ink : ink2));
+        doc.text(k, M + 3, y);
+        doc.setTextColor(...ink); doc.setFont('helvetica', 'bold');
+        const lines = doc.splitTextToSize(String(v), W / 2 - M);
+        doc.text(lines, W - M - 3, y, { align: 'right' });
+        y += 6 * lines.length + 4;
+        doc.setDrawColor(...line); doc.line(M, y - 6, W - M, y - 6);
+      });
+      y += 6;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...ink2);
+      doc.text(`To date: ${t.sentCount} of ${s.months} installments sent, ${pUSD(t.netSent)} in all to ${name}.`, M, y);
+      if (t.netPending) { y += 6; doc.text(`Still with the SPA: ${pUSD(t.netPending)}.`, M, y); }
+
+      // Attached proof, one image per page
+      const imgs = [];
+      for (const id of ((rec.docs && rec.docs.remit) || [])) imgs.push(['Remittance receipt', id]);
+      for (const id of ((rec.docs && rec.docs.buyer) || [])) imgs.push(['Buyer deposit slip or email', id]);
+      for (const [label, id] of imgs) {
+        let im = null;
+        try { im = await imageForPdf(id); } catch (e) { im = null; }
+        if (!im) continue;
+        doc.addPage();
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(...ink);
+        doc.text(`${label}: installment ${n}`, M, 18);
+        const maxW = W - 2 * M, maxH = H - 34;
+        const k = Math.min(maxW / im.w, maxH / im.h);
+        doc.addImage(im.url, im.fmt, M, 26, im.w * k, im.h * k);
+      }
+    } else {
+      header(`Remittance statement: payments to ${name}`, `${s.months} installments of ${pPHP(Number(s.payment))} starting ${monthLong(0)}`);
+      y = 42;
+      const cols = [['No.', 10], ['Month', 30], ['Buyer paid', 24], ['Received (PHP)', 30], ['BPI rate', 18], ['USD', 24], ['SPA fee', 20], ['Bank', 16], [`Net to ${name}`, 30], ['Sent on', 24], ['Reference', 39]];
+      const right = new Set([3, 4, 5, 6, 7, 8]);
+      const drawRow = (cells, bold) => {
+        let x = M;
+        doc.setFont('helvetica', bold ? 'bold' : 'normal');
+        cells.forEach((c, k) => {
+          const w = cols[k][1];
+          const txt = doc.splitTextToSize(String(c), w - 2)[0] || '';
+          if (right.has(k)) doc.text(txt, x + w - 2, y, { align: 'right' }); else doc.text(txt, x, y);
+          x += w;
+        });
+        doc.setDrawColor(...line); doc.line(M, y + 2.5, W - M, y + 2.5);
+        y += 8;
+      };
+      doc.setFontSize(9); doc.setTextColor(...ink2);
+      drawRow(cols.map((c) => c[0]), true);
+      doc.setTextColor(...ink);
+      rows.filter((r) => r.received).forEach((r) => {
+        if (y > H - 30) { doc.addPage(); y = 20; }
+        drawRow([r.n, monthLong(r.i), pDate(r.received), num2(r.amountPHP), r.rate ? r.rate.toFixed(4) : '-',
+          r.usd != null ? num2(r.usd) : '-', r.usd != null ? num2(r.fee) : '-', r.usd != null ? num2(r.bank) : '-',
+          r.net != null ? num2(r.net) : '-', r.sentDate ? pDate(r.sentDate) : 'Not yet sent', r.ref || '']);
+      });
+      drawRow(['', 'Total', '', num2(t.collected), '', num2(t.usd), num2(t.fees), num2(t.bank), num2(t.net), '', ''], true);
+      y += 6;
+      doc.setFontSize(11); doc.setFont('helvetica', 'bold');
+      doc.text(`Sent to ${name}: ${pUSD(t.netSent)} (${t.sentCount} of ${s.months} installments)`, M, y);
+      if (t.netPending) { y += 7; doc.setFont('helvetica', 'normal'); doc.text(`Still with the SPA, to be sent: ${pUSD(t.netPending)}`, M, y); }
+      y += 7; doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...ink2);
+      doc.text(`Each remittance is less a USD ${num2(s.spaFee)} SPA service fee and a USD ${num2(s.bankCharge)} bank charge.`, M, y);
+    }
+    const fname = n == null ? `Statement-${name.replace(/[^\w-]+/g, '-')}-${todayISO()}.pdf` : `Statement-installment-${n}-${todayISO()}.pdf`;
+    const file = new File([doc.output('blob')], fname, { type: 'application/pdf' });
+    shareOrDownload(file, 'Statement', 'Statement ready.');
+  }
+  $('btn-statement').addEventListener('click', () => makeStatement(null));
+  $('f-statement').addEventListener('click', () => {
+    if (!state.records[currentN]) { toast('Save this payment first, then make its statement.'); return; }
+    makeStatement(currentN);
+  });
+
+  // ---------- calendar reminders (.ics) ----------
+  function icsText(str) { return String(str).replace(/[\\;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n'); }
+  function icsDate(iso) { return iso.replace(/-/g, ''); }
+  function addDays(iso, d) { const x = new Date(parseISO(iso) + d * 864e5); return x.toISOString().slice(0, 10); }
+  function buildICS() {
+    const s = state.settings;
+    const before = Math.max(0, Math.min(14, Number($('ics-days').value) || 0));
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Payments to Uncle Tony//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+    const event = (uid, iso, summary, desc) => {
+      out.push('BEGIN:VEVENT', `UID:${uid}@uptownpayment`, `DTSTAMP:${stamp}`,
+        `DTSTART;VALUE=DATE:${icsDate(iso)}`, `DTEND;VALUE=DATE:${icsDate(addDays(iso, 1))}`,
+        `SUMMARY:${icsText(summary)}`, `DESCRIPTION:${icsText(desc)}`);
+      if (before > 0) out.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(summary)}`, `TRIGGER:-P${before - 1}DT15H`, 'END:VALARM');
+      out.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(summary)}`, 'TRIGGER:PT9H', 'END:VALARM', 'END:VEVENT');
+    };
+    let count = 0;
+    allRows().forEach((r) => {
+      if (!r.received) {
+        event(`due-${r.n}`, r.due, `Buyer installment ${r.n} due (${fmtPHP(r.amountDue)})`, `Installment ${r.n} of ${s.months} for ${monthLong(r.i)}. A ${s.penaltyPct}% penalty applies if paid late.`);
+        count++;
+      } else if (r.status === 'spa') {
+        const plan = (state.records[r.n] || {}).planDate || addDays(todayISO(), 7);
+        event(`send-${r.n}`, plan, `Send installment ${r.n} to ${s.recipient}${r.net != null ? ` (${fmtUSD(r.net)})` : ''}`, `Buyer paid ${fmtDate(r.received)}. Record it as sent in the Payments app afterwards.`);
+        count++;
+      }
+    });
+    out.push('END:VCALENDAR');
+    return { text: out.join('\r\n'), count };
+  }
+  $('btn-ics').addEventListener('click', () => {
+    const { text, count } = buildICS();
+    if (!count) { toast('Nothing left to remind you about.'); return; }
+    const blob = new Blob([text], { type: 'text/calendar' });
+    if (isIOS()) {
+      // Safari opens a calendar file directly and offers "Add All"
+      window.location.href = URL.createObjectURL(blob);
+    } else {
+      download(blob, 'payments-reminders.ics');
+    }
+    toast(`${count} reminder${count === 1 ? '' : 's'} ready for your calendar.`);
+  });
+
+
+  // ---------- exchange rate tab ----------
+  function niceStep(span) {
+    const steps = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5];
+    return steps.find((st) => span / st <= 5) || 10;
+  }
+  let rateTipHandler = null;
+  function renderRates(rows) {
+    const conv = rows.filter((r) => r.rate && r.amountPHP != null);
+    const name = state.settings.recipient;
+    let prev = null;
+    let totalEffect = 0;
+    const body = conv.map((r) => {
+      const change = prev ? round2(r.rate - prev.rate) : null;
+      const effect = prev ? round2(r.amountPHP / r.rate - r.amountPHP / prev.rate) : null;
+      if (effect) totalEffect = round2(totalEffect + effect);
+      prev = r;
+      const cls = (v) => (v > 0 ? 'gain' : v < 0 ? 'loss' : 'muted');
+      return `<tr data-n="${r.n}"><td>${r.n}</td><td>${monthLong(r.i)}</td><td>${fmtDate(r.convDate)}</td>
+        <td class="num">${r.rate.toFixed(4)}</td>
+        <td class="num">${change == null ? '—' : `<span class="${cls(-change)}">${change > 0 ? '+' : ''}${change.toFixed(4)}</span>`}</td>
+        <td class="num is-usd">${fmtUSD(r.usd)}</td>
+        <td class="num">${effect == null ? '—' : `<span class="${cls(effect)}">${effect > 0 ? '+' : ''}${fmtUSD(effect)}</span>`}</td></tr>`;
+    }).join('');
+    $('rates').innerHTML = `<thead><tr><th>No.</th><th>Month</th><th>Converted on</th><th class="num">BPI rate</th>
+      <th class="num">Change</th><th class="num">Converted (USD)</th><th class="num">Effect of rate</th></tr></thead>
+      <tbody>${body || '<tr><td colspan="7" class="muted">No conversions yet.</td></tr>'}</tbody>
+      ${conv.length > 1 ? `<tfoot><tr><td></td><td>Total effect</td><td></td><td></td><td></td><td></td><td class="num ${totalEffect >= 0 ? 'gain' : 'loss'}">${totalEffect > 0 ? '+' : ''}${fmtUSD(totalEffect)}</td></tr></tfoot>` : ''}`;
+
+    const box = $('rate-chart');
+    const tip = $('rate-tip');
+    tip.hidden = true;
+    if (conv.length < 2) {
+      $('rate-sub').textContent = conv.length ? `One conversion so far, at ${conv[0].rate.toFixed(4)}. The chart appears after the second.` : 'The chart appears once two payments have a BPI rate.';
+      box.innerHTML = '';
+      return;
+    }
+    const hi = conv.reduce((a, r) => (r.rate > a.rate ? r : a));
+    const lo = conv.reduce((a, r) => (r.rate < a.rate ? r : a));
+    $('rate-sub').textContent = `Highest ${hi.rate.toFixed(4)} (installment ${hi.n}), lowest ${lo.rate.toFixed(4)} (installment ${lo.n}). A higher rate buys fewer dollars for ${name}.`;
+    const W = 760, H = 240, L = 56, R = 18, T = 14, B = 40;
+    const vals = conv.map((r) => r.rate);
+    const step = niceStep(Math.max(...vals) - Math.min(...vals) || 0.5);
+    const y0 = Math.floor((Math.min(...vals) - step / 2) / step) * step;
+    const y1 = Math.ceil((Math.max(...vals) + step / 2) / step) * step;
+    const X = (k) => L + (conv.length === 1 ? (W - L - R) / 2 : k * (W - L - R) / (conv.length - 1));
+    const Y = (v) => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+    const ticks = [];
+    for (let v = y0; v <= y1 + 1e-9; v += step) ticks.push(round2(v * 100) / 100);
+    const pts = conv.map((r, k) => [X(k), Y(r.rate)]);
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart of the BPI rate for each converted installment">
+      <g class="grid">${ticks.map((v) => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/>`).join('')}</g>
+      <g class="axis">${ticks.map((v) => `<text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(2)}</text>`).join('')}
+        ${conv.map((r, k) => `<text x="${X(k)}" y="${H - 14}" text-anchor="middle">${monthShort(r.i)}</text>`).join('')}</g>
+      <line id="rate-cross" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--ink-2)" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>
+      <polyline fill="none" stroke="var(--usd)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map((p) => p.join(',')).join(' ')}"/>
+      ${pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--usd)" stroke="var(--surface)" stroke-width="2"/>`).join('')}
+      <rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent" id="rate-hit"/>
+    </svg>`;
+    const svg = box.querySelector('svg');
+    const cross = svg.querySelector('#rate-cross');
+    const move = (e) => {
+      const rect = svg.getBoundingClientRect();
+      const sx = (e.clientX - rect.left) * (W / rect.width);
+      let k = 0;
+      pts.forEach((p, j) => { if (Math.abs(p[0] - sx) < Math.abs(pts[k][0] - sx)) k = j; });
+      const r = conv[k];
+      cross.setAttribute('x1', pts[k][0]); cross.setAttribute('x2', pts[k][0]); cross.setAttribute('visibility', 'visible');
+      const boxRect = $('rate-chart').parentElement.getBoundingClientRect();
+      tip.innerHTML = `No. ${r.n} · ${esc(monthLong(r.i))}<br>${r.rate.toFixed(4)} PHP per USD<br>${esc(fmtUSD(r.usd))} converted`;
+      tip.style.left = `${rect.left - boxRect.left + pts[k][0] * rect.width / W}px`;
+      tip.style.top = `${rect.top - boxRect.top + pts[k][1] * rect.height / H - 6}px`;
+      tip.hidden = false;
+    };
+    const leave = () => { cross.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+    svg.addEventListener('pointermove', move);
+    svg.addEventListener('pointerdown', move);
+    svg.addEventListener('pointerleave', leave);
+  }
+
+  // ---------- reading the deposit slip (Tesseract, loaded only when asked) ----------
+  const TESS_SRC = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+  const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  function pad2(x) { return String(x).padStart(2, '0'); }
+  function parseSlip(text, i) {
+    const t = text.replace(/[Oo](?=\d)/g, '0');
+    const amounts = [];
+    const reA = /((?:\d{1,3}(?:[,\s]\d{3})+|\d{4,})\.\d{2})(?!\d)/g;
+    let m;
+    while ((m = reA.exec(t))) { const v = Number(m[1].replace(/[,\s]/g, '')); if (v > 0) amounts.push(v); }
+    const dates = [];
+    const ok = (y, mo, d) => {
+      if (y < 100) y += 2000;
+      if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31 && y >= 2020 && y <= 2100) dates.push(`${y}-${pad2(mo)}-${pad2(d)}`);
+    };
+    const reYMD = /\b(20\d{2})[-\/.](\d{1,2})[-\/.](\d{1,2})\b/g;
+    while ((m = reYMD.exec(t))) ok(+m[1], +m[2], +m[3]);
+    const reMDY = /\b(\d{1,2})[-\/.](\d{1,2})[-\/.](20\d{2}|\d{2})\b/g;
+    while ((m = reMDY.exec(t))) { const a = +m[1], b = +m[2]; if (a > 12) ok(+m[3], b, a); else ok(+m[3], a, b); }
+    const reMon = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2}),?\s+(20\d{2})/gi;
+    while ((m = reMon.exec(t))) ok(+m[3], MONTHS.indexOf(m[1].toLowerCase()) + 1, +m[2]);
+    const reDMon = /\b(\d{1,2})[\s-]+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?[\s-]+(20\d{2})/gi;
+    while ((m = reDMon.exec(t))) ok(+m[3], MONTHS.indexOf(m[2].toLowerCase()) + 1, +m[1]);
+    const expected = Number(F.amount.value) || Number(state.settings.payment);
+    const amount = amounts.length ? amounts.reduce((a, v) => (Math.abs(v - expected) < Math.abs(a - expected) ? v : a)) : null;
+    const due = dueDate(i);
+    const near = dates.filter((d) => Math.abs(daysBetween(due, d)) <= 150);
+    const pool = near.length ? near : dates;
+    const date = pool.length ? pool.reduce((a, d) => (Math.abs(daysBetween(due, d)) < Math.abs(daysBetween(due, a)) ? d : a)) : null;
+    return { amount, date };
+  }
+  $('ocr-btn').addEventListener('click', async () => {
+    const id = draft && draft.buyer.find((x) => ((draft.meta[x] || {}).type || '').startsWith('image/'));
+    if (!id) return;
+    const st = $('ocr-status');
+    const btn = $('ocr-btn');
+    btn.disabled = true;
+    try {
+      st.textContent = 'Loading the reader (about 10 MB the first time)…';
+      await loadScript(TESS_SRC);
+      const meta = draft.meta[id];
+      const blob = new Blob([meta.data], { type: meta.type });
+      const res = await window.Tesseract.recognize(blob, 'eng', {
+        logger: (msg) => { if (msg.status === 'recognizing text') st.textContent = `Reading the slip… ${Math.round(msg.progress * 100)}%`; }
+      });
+      const found = parseSlip(res.data.text || '', currentN - 1);
+      st.textContent = '';
+      if (!found.amount && !found.date) { toast('No amount or date found. Try a sharper photo taken straight on.'); return; }
+      const lines = [];
+      if (found.amount) lines.push(`Amount: ${fmtPHP(found.amount)}`);
+      if (found.date) lines.push(`Date: ${fmtDate(found.date)}`);
+      const go = await ask('Found on the slip', `${lines.join('. ')}. Check these against the photo before saving.`,
+        [{ label: 'Cancel', value: false }, { label: 'Fill these in', value: true, primary: true }]);
+      if (!go) return;
+      if (found.date) { F.received.value = found.date; F.received.dispatchEvent(new Event('change')); }
+      if (found.amount) { F.amount.value = found.amount.toFixed(2); F.amount.dataset.touched = '1'; }
+      updatePreview();
+    } catch (e) {
+      st.textContent = '';
+      toast('The slip reader could not run. Check your internet connection and try again.');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // ---------- app lock ----------
+  const LOCK_KEY = 'uncle-tony-payments-lock';
+  let hiddenAt = 0;
+  function lockCfg() { try { return JSON.parse(localStorage.getItem(LOCK_KEY) || 'null'); } catch (e) { return null; } }
+  function saveLock(cfg) { if (cfg) localStorage.setItem(LOCK_KEY, JSON.stringify(cfg)); else localStorage.removeItem(LOCK_KEY); renderLockSettings(); }
+  function randB64(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return toB64(a.buffer); }
+  async function hashPin(pin, salt) {
+    if (window.crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${pin}`));
+      return toB64(buf);
+    }
+    let h = 0;
+    for (const c of `${salt}:${pin}`) h = (h * 31 + c.charCodeAt(0)) | 0;
+    return `x${h}`;
+  }
+  function lockNow() {
+    const cfg = lockCfg();
+    if (!cfg) return;
+    document.documentElement.classList.add('is-locked');
+    $('lock-pin').value = '';
+    $('lock-err').hidden = true;
+    $('lock-bio').hidden = !cfg.cred || !window.PublicKeyCredential;
+  }
+  function unlockNow() {
+    document.documentElement.classList.remove('is-locked');
+    $('lock-pin').blur();
+  }
+  $('lock-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const cfg = lockCfg();
+    if (!cfg) { unlockNow(); return; }
+    if ((await hashPin($('lock-pin').value, cfg.salt)) === cfg.hash) { unlockNow(); return; }
+    $('lock-err').textContent = 'That passcode is not right.';
+    $('lock-err').hidden = false;
+    $('lock-pin').value = '';
+  });
+  $('lock-bio').addEventListener('click', async () => {
+    const cfg = lockCfg();
+    try {
+      await navigator.credentials.get({ publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        allowCredentials: [{ type: 'public-key', id: fromB64(cfg.cred) }],
+        userVerification: 'required', timeout: 60000
+      } });
+      unlockNow();
+    } catch (err) {
+      $('lock-err').textContent = 'Face ID did not unlock. Use your passcode.';
+      $('lock-err').hidden = false;
+    }
+  });
+  $('lock-forgot').addEventListener('click', async () => {
+    const go = await ask('Forgot your passcode?',
+      'The only way in without it is to erase the records and photos on this device and remove the lock. You can then open your latest backup from Files or Google Drive.',
+      [{ label: 'Cancel', value: false }, { label: 'Erase and unlock', value: true }]);
+    if (!go) return;
+    try { await docClear(); } catch (e) { /* ignore */ }
+    localStorage.removeItem(STORE_KEY);
+    localStorage.removeItem(LOCK_KEY);
+    location.reload();
+  });
+  document.addEventListener('visibilitychange', () => {
+    const cfg = lockCfg();
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (cfg && hiddenAt && Date.now() - hiddenAt > (Number(cfg.after) || 5) * 60000) lockNow();
+  });
+  function renderLockSettings() {
+    const cfg = lockCfg();
+    $('lk-set').textContent = cfg ? 'Change passcode' : 'Turn on lock';
+    $('lk-off').hidden = !cfg;
+    $('lk-now').hidden = !cfg;
+    $('lk-bio').hidden = !cfg || !window.PublicKeyCredential;
+    $('lk-bio').textContent = cfg && cfg.cred ? 'Set up Face ID again' : 'Also use Face ID';
+    if (cfg) $('lk-after').value = String(cfg.after || 5);
+    $('lock-status').textContent = cfg
+      ? `Lock is on${cfg.cred ? ', with Face ID' : ''}. It locks when the app opens and after ${cfg.after || 5} minute${Number(cfg.after) === 1 ? '' : 's'} away. It hides the screen; it does not encrypt your records.`
+      : 'Ask for a passcode (or Face ID) when the app opens. This hides the screen from others; it does not encrypt your records.';
+  }
+  $('lk-set').addEventListener('click', async () => {
+    const err = $('lk-error');
+    const a = $('lk-new').value, b = $('lk-again').value;
+    if (!/^\d{4,8}$/.test(a)) { err.textContent = 'Use 4 to 8 digits.'; err.hidden = false; return; }
+    if (a !== b) { err.textContent = 'The two passcodes do not match.'; err.hidden = false; return; }
+    err.hidden = true;
+    const old = lockCfg();
+    const salt = randB64(16);
+    saveLock({ salt, hash: await hashPin(a, salt), after: Number($('lk-after').value), cred: old ? old.cred : null });
+    $('lk-new').value = $('lk-again').value = '';
+    toast(old ? 'Passcode changed.' : 'Lock is on. Remember your passcode.');
+  });
+  $('lk-after').addEventListener('change', () => { const cfg = lockCfg(); if (cfg) saveLock({ ...cfg, after: Number($('lk-after').value) }); });
+  $('lk-now').addEventListener('click', lockNow);
+  $('lk-off').addEventListener('click', () => {
+    if (!confirm('Turn off the app lock?')) return;
+    saveLock(null);
+    toast('Lock turned off.');
+  });
+  $('lk-bio').addEventListener('click', async () => {
+    const cfg = lockCfg();
+    if (!cfg) return;
+    try {
+      const cred = await navigator.credentials.create({ publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rp: { name: 'Payments to Uncle Tony' },
+        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'payments-lock', displayName: 'Payments app lock' },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+        timeout: 60000
+      } });
+      saveLock({ ...cfg, cred: toB64(cred.rawId) });
+      toast('Face ID is set up for the app lock.');
+    } catch (e) {
+      toast('Face ID could not be set up on this device. The passcode still works.');
+    }
+  });
+
+  // ---------- Google Drive sync ----------
+  // Sign-in uses Google's redirect flow, which works inside the Home Screen app. Scope drive.file lets the app
+  // see only the files it creates: a "Payments to Uncle Tony" folder with sync.json and one file per photo.
+  const GOOGLE_CLIENT_ID = '';
+  const GCLIENT_KEY = 'uncle-tony-payments-gclient';
+  const GTOKEN_KEY = 'uncle-tony-payments-gtoken';
+  const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+  const DRIVE_FOLDER = 'Payments to Uncle Tony';
+  const clientId = () => (localStorage.getItem(GCLIENT_KEY) || GOOGLE_CLIENT_ID).trim();
+  function gToken() {
+    try { const t = JSON.parse(localStorage.getItem(GTOKEN_KEY) || 'null'); return t && t.exp > Date.now() + 60000 ? t.token : null; }
+    catch (e) { return null; }
+  }
+  function googleSignIn() {
+    const id = clientId();
+    if (!id) { toast('Add the Google sign-in key first.'); return; }
+    const st = randB64(12).replace(/[^\w]/g, '');
+    localStorage.setItem('uncle-tony-payments-gstate', st);
+    const q = new URLSearchParams({
+      client_id: id, redirect_uri: location.origin + location.pathname, response_type: 'token',
+      scope: DRIVE_SCOPE, include_granted_scopes: 'true', state: st
+    });
+    location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${q}`);
+  }
+  function readGoogleReturn() {
+    if (!location.hash || !/access_token|error=/.test(location.hash)) return false;
+    const h = new URLSearchParams(location.hash.slice(1));
+    history.replaceState(null, '', location.pathname + location.search);
+    if (h.get('state') !== localStorage.getItem('uncle-tony-payments-gstate')) return false;
+    if (h.get('error')) { toast('Google sign-in was cancelled.'); return false; }
+    localStorage.setItem(GTOKEN_KEY, JSON.stringify({ token: h.get('access_token'), exp: Date.now() + Number(h.get('expires_in') || 3600) * 1000 }));
+    state.meta.driveLinked = true;
+    persist(false);
+    return true;
+  }
+  async function gfetch(url, opts = {}) {
+    const t = gToken();
+    if (!t) throw Object.assign(new Error('auth'), { auth: true });
+    const res = await fetch(url, { ...opts, headers: { Authorization: `Bearer ${t}`, ...(opts.headers || {}) } });
+    if (res.status === 401) { localStorage.removeItem(GTOKEN_KEY); throw Object.assign(new Error('auth'), { auth: true }); }
+    if (!res.ok) throw new Error(`Drive ${res.status}`);
+    return res;
+  }
+  const DAPI = 'https://www.googleapis.com/drive/v3/files';
+  const DUP = 'https://www.googleapis.com/upload/drive/v3/files';
+  async function driveFolder() {
+    const q = encodeURIComponent(`mimeType='application/vnd.google-apps.folder' and name='${DRIVE_FOLDER}' and trashed=false`);
+    const found = await (await gfetch(`${DAPI}?q=${q}&fields=files(id)&spaces=drive`)).json();
+    if (found.files && found.files.length) return found.files[0].id;
+    const made = await (await gfetch(`${DAPI}?fields=id`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: DRIVE_FOLDER, mimeType: 'application/vnd.google-apps.folder' })
+    })).json();
+    return made.id;
+  }
+  async function driveUpload(meta, blob) {
+    const boundary = `utp${Date.now()}`;
+    const body = new Blob([
+      `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${boundary}\r\nContent-Type: ${blob.type || 'application/octet-stream'}\r\n\r\n`,
+      blob, `\r\n--${boundary}--`
+    ]);
+    return (await gfetch(`${DUP}?uploadType=multipart&fields=id`, { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body })).json();
+  }
+  let syncing = false;
+  let syncTimer = null;
+  async function syncDrive(quiet) {
+    if (syncing) return;
+    if (!gToken()) { if (!quiet) googleSignIn(); return; }
+    syncing = true;
+    $('gd-sync').disabled = true;
+    $('gd-sync').textContent = 'Syncing…';
+    try {
+      const fid = await driveFolder();
+      const q = encodeURIComponent(`'${fid}' in parents and trashed=false`);
+      const list = await (await gfetch(`${DAPI}?q=${q}&fields=files(id,name,mimeType,appProperties)&pageSize=1000`)).json();
+      const files = list.files || [];
+      const dataFile = files.find((f) => f.name === 'sync.json');
+      let changed = 0;
+      if (dataFile) changed = mergeIn(await (await gfetch(`${DAPI}/${dataFile.id}?alt=media`)).json());
+
+      const needed = new Set();
+      Object.values(state.records).forEach((r) => ((r.docs && r.docs.buyer) || []).concat((r.docs && r.docs.remit) || []).forEach((id) => needed.add(id)));
+      const remote = new Map(files.filter((f) => f.appProperties && f.appProperties.docId).map((f) => [f.appProperties.docId, f]));
+      const local = await docAll();
+      const have = new Set(local.map((x) => x.id));
+      let pulled = 0, pushed = 0;
+      for (const id of needed) {
+        if (have.has(id) || !remote.has(id)) continue;
+        const f = remote.get(id);
+        const res = await gfetch(`${DAPI}/${f.id}?alt=media`);
+        await docPut([{ id, name: f.name, type: f.mimeType || res.headers.get('Content-Type') || 'image/jpeg', added: nowISO(), data: await res.arrayBuffer() }]);
+        pulled++;
+      }
+      for (const x of local) {
+        if (!needed.has(x.id) || remote.has(x.id)) continue;
+        await driveUpload({ name: x.name, parents: [fid], mimeType: x.type, appProperties: { docId: x.id } }, new Blob([x.data], { type: x.type }));
+        pushed++;
+      }
+      const payload = new Blob([JSON.stringify({ app: 'uncle-tony-payments', version: 3, exported: nowISO(),
+        settings: state.settings, records: state.records, deleted: state.deleted, meta: { settingsUpdated: state.meta.settingsUpdated } })], { type: 'application/json' });
+      if (dataFile) await gfetch(`${DUP}/${dataFile.id}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: payload });
+      else await driveUpload({ name: 'sync.json', parents: [fid], mimeType: 'application/json' }, payload);
+      state.meta.lastDriveSync = state.meta.lastBackup = nowISO();
+      state.meta.driveLinked = true;
+      persist(false);
+      if (changed || pulled) { fillSettings(); renderAll(); }
+      if (!quiet || changed || pulled) toast(changed || pulled ? `Synced with Google Drive: ${changed} update${changed === 1 ? '' : 's'}${pulled ? ` and ${pulled} photo${pulled === 1 ? '' : 's'}` : ''} received.` : 'Synced with Google Drive. Everything is up to date.');
+      showStorage();
+    } catch (e) {
+      if (e.auth) { renderSync(); if (!quiet) googleSignIn(); }
+      else toast('Google Drive sync did not finish. Check your connection and try again.');
+    } finally {
+      syncing = false;
+      $('gd-sync').disabled = false;
+      $('gd-sync').textContent = 'Sync now';
+      renderDriveSettings();
+      renderSync();
+    }
+  }
+  function scheduleDriveSync() {
+    if (!state.meta.driveLinked || !gToken()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => syncDrive(true), 2500);
+  }
+  function renderDriveSettings() {
+    const linked = !!state.meta.driveLinked;
+    $('gd-key-row').hidden = !!GOOGLE_CLIENT_ID;
+    if (!GOOGLE_CLIENT_ID) $('gd-client').value = localStorage.getItem(GCLIENT_KEY) || '';
+    $('gd-connect').hidden = linked;
+    $('gd-sync').hidden = !linked;
+    $('gd-off').hidden = !linked;
+    const last = state.meta.lastDriveSync;
+    $('gd-status').textContent = linked
+      ? `Connected. ${last ? `Last synced ${fmtDate(localISO(new Date(last)))} at ${new Date(last).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.` : 'Not synced yet.'} Changes sync by themselves while you are signed in; Google asks you to sign in again about once an hour.`
+      : 'Keep your iPhone, iPad and computer in step automatically. Records and photos go to a "Payments to Uncle Tony" folder in your Google Drive.';
+  }
+  $('gd-client').addEventListener('change', () => { localStorage.setItem(GCLIENT_KEY, $('gd-client').value.trim()); });
+  $('gd-connect').addEventListener('click', () => {
+    if (!GOOGLE_CLIENT_ID) localStorage.setItem(GCLIENT_KEY, $('gd-client').value.trim());
+    googleSignIn();
+  });
+  $('gd-sync').addEventListener('click', () => syncDrive(false));
+  $('gd-off').addEventListener('click', () => {
+    if (!confirm('Disconnect Google Drive on this device? Your Drive folder stays as it is.')) return;
+    const t = gToken();
+    if (t) fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(t)}`, { method: 'POST' }).catch(() => {});
+    localStorage.removeItem(GTOKEN_KEY);
+    state.meta.driveLinked = false;
+    persist(false);
+    renderDriveSettings();
+    toast('Google Drive disconnected on this device.');
+  });
 
   // ---------- Excel export ----------
   const XL_PHP = '"₱"#,##0.00';
@@ -1369,12 +2401,19 @@
 
   // ---------- toast ----------
   let toastTimer;
-  function toast(msg) {
+  function toast(msg, action) {
     const el = $('toast');
-    el.textContent = msg;
+    const btn = $('toast-act');
+    $('toast-text').textContent = msg;
+    btn.hidden = !action;
+    el.classList.toggle('has-act', !!action);
+    if (action) {
+      btn.textContent = action.label;
+      btn.onclick = () => { el.classList.remove('show'); action.fn(); };
+    }
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    toastTimer = setTimeout(() => el.classList.remove('show'), action ? 7000 : 3200);
   }
 
   // ---------- init ----------
@@ -1382,6 +2421,16 @@
   selectTab('ledger');
   renderAll();
   showStorage();
+  renderLockSettings();
+  renderDriveSettings();
+  if (lockCfg()) lockNow(); else document.documentElement.classList.remove('is-locked');
+  const fromGoogle = readGoogleReturn();
+  renderSync();
+  if (fromGoogle) { selectTab('settings'); syncDrive(false); }
+  else if (state.meta.driveLinked && gToken()) syncDrive(true);
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 })();
 </script>
 </body>
