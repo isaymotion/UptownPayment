@@ -548,6 +548,8 @@
             </select></label>
           <label class="field">Grace period (days)<input type="number" step="1" min="0" id="s-grace" required></label>
           <label class="field">Recipient name<input type="text" id="s-recipient" required></label>
+          <label class="field">Full property price (PHP)<input type="number" step="0.01" min="0" id="s-price" required><span class="hint">Downpayment plus the financed principal</span></label>
+          <label class="field">Broker's fee (%)<input type="number" step="0.01" min="0" id="s-broker" required><span class="hint" id="s-broker-hint"></span></label>
         </div>
         <p class="error" id="settings-error" hidden></p>
         <div class="row-actions"><button class="btn btn-primary" type="submit">Save settings</button></div>
@@ -607,7 +609,7 @@
           <label class="field wide x-only">What is this payment?<input type="text" id="f-label" placeholder="e.g. Downpayment" autocomplete="off"></label>
           <label class="field"><span class="label-row">Date buyer paid<button type="button" class="inline-link" data-today="f-received">Today</button></span><input type="date" id="f-received"></label>
           <label class="field n-only">Penalty (PHP)<input type="number" step="0.01" min="0" id="f-penalty" inputmode="decimal"><span class="hint" id="f-penalty-hint"></span></label>
-          <label class="field wide">Amount received (PHP)<input type="number" step="0.01" min="0" id="f-amount" inputmode="decimal">
+          <label class="field wide">Amount received (PHP)<input type="number" step="0.01" min="0" id="f-amount" inputmode="decimal"><span class="hint n-only" id="f-broker-hint" hidden></span>
             <button type="button" class="inline-link n-only" id="f-fill">Use expected amount</button></label>
           <div class="doc-slot">
             <div class="doc-head"><span>Deposit slip or email screenshot from the buyer</span>
@@ -704,6 +706,8 @@
     firstDueMonth: defaultFirstMonth(),
     spaFee: 200,
     bankCharge: 15,
+    propertyPrice: 5500000,
+    brokerPct: 5,
     penaltyPct: 2,
     penaltyMode: 'once',
     graceDays: 0,
@@ -809,7 +813,10 @@
     const penalty = received ? (hasVal(rec.penalty) ? Number(rec.penalty) : autoPenalty(i, received)) : 0;
     const amountPHP = hasVal(rec.amountPHP) ? Number(rec.amountPHP) : null;
     const rate = hasVal(rec.rate) && Number(rec.rate) > 0 ? Number(rec.rate) : null;
-    const usd = amountPHP != null && rate ? round2(amountPHP / rate) : null;
+    // The broker's fee is kept in pesos from the last installment; only the rest is converted
+    const brokerFee = i === Number(s.months) - 1 && amountPHP != null ? Math.min(amountPHP, brokerFeePHP()) : 0;
+    const convertedPHP = amountPHP != null ? round2(amountPHP - brokerFee) : null;
+    const usd = convertedPHP != null && rate ? round2(convertedPHP / rate) : null;
     const fee = usd != null ? Number(hasVal(rec.spaFee) ? rec.spaFee : s.spaFee) : 0;
     const bank = usd != null ? Number(hasVal(rec.bankCharge) ? rec.bankCharge : s.bankCharge) : 0;
     const byMe = rec.chargeBy === 'me';
@@ -826,7 +833,7 @@
     else status = 'upcoming';
     const accruing = status === 'overdue' ? autoPenalty(i, t) : 0;
     return {
-      n, i, due, amountDue, received, daysLate, isLate, penalty, amountPHP, rate, usd, fee, bank, byMe, repay, net, docs, heldDays,
+      n, i, due, amountDue, received, daysLate, isLate, penalty, amountPHP, brokerFee, convertedPHP, rate, usd, fee, bank, byMe, repay, net, docs, heldDays,
       convDate: rec.convDate || '', sentDate: rec.sentDate || '', ref: rec.ref || '', notes: rec.notes || '',
       status, accruing
     };
@@ -863,6 +870,11 @@
       soon: 'Due soon',
       upcoming: 'Upcoming'
     }[r.status];
+  }
+
+  function brokerFeePHP() {
+    const s = state.settings;
+    return round2(Number(s.propertyPrice || 0) * Number(s.brokerPct || 0) / 100);
   }
 
   // Downpayment and other one-off remittances, outside the 14 installments
@@ -919,6 +931,7 @@
       netInst: sum((r) => r.net),
       netSent: sumB((r) => r.status === 'sent' ? r.net : 0),
       netPending: sumB((r) => r.status === 'spa' ? r.net : 0),
+      brokerKept: sum((r) => r.brokerFee),
       extrasCount: ex.length,
       extrasSent: ex.filter((r) => r.status === 'sent').length,
       balance: Math.max(0, balance)
@@ -950,6 +963,7 @@
     $('f-sent-label').textContent = `Date sent to ${s.recipient}`;
     $('f-bank-hint').textContent = `Taken from the amount sent to ${s.recipient}`;
     $('f-chargeby-tony').textContent = `Taken from ${s.recipient}'s share`;
+    $('s-broker-hint').textContent = `${fmtPHP(brokerFeePHP())}, kept in pesos from installment ${s.months}`;
     $('s-bank-hint').textContent = `Taken from what ${s.recipient} receives, not from the SPA fee`;
     document.title = `Payments to ${s.recipient}`;
   }
@@ -1039,7 +1053,7 @@
     $('totals').innerHTML = `
       <div class="total"><dt>Collected from buyer</dt><dd class="is-php">${fmtPHP(t.collected)}</dd><small>${t.receivedCount} installment${t.receivedCount === 1 ? '' : 's'}${t.extrasCount ? ` plus downpayment and other` : ''}</small></div>
       <div class="total"><dt>Sent to ${esc(s.recipient)}</dt><dd class="is-usd">${fmtUSD(t.netSent)}</dd><small>${t.netPending ? `${fmtUSD(t.netPending)} more is with the SPA` : `From ${t.sentCount + t.extrasSent} remittance${t.sentCount + t.extrasSent === 1 ? '' : 's'}`}</small></div>
-      <div class="total"><dt>SPA service fees</dt><dd>${fmtUSD(t.fees)}</dd><small>${fmtUSD(Number(s.spaFee))} per installment</small></div>
+      <div class="total"><dt>SPA service fees</dt><dd>${fmtUSD(t.fees)}</dd><small>${fmtUSD(Number(s.spaFee))} per installment${brokerFeePHP() ? `. Broker's fee ${fmtPHP(brokerFeePHP())} ${t.brokerKept ? 'kept' : 'due'} from the last payment` : ''}</small></div>
       <div class="total"><dt>Bank charges</dt><dd>${fmtUSD(t.bank)}</dd><small>${t.bankByMe ? `${fmtUSD(t.bankFromTony)} from ${esc(s.recipient)}'s share, ${fmtUSD(t.bankByMe)} paid by you` : `${fmtUSD(Number(s.bankCharge))} per remittance, from ${esc(s.recipient)}'s share`}</small></div>
       <div class="total"><dt>Late penalties</dt><dd class="${t.penalties ? 'is-late-c' : ''}">${fmtPHP(t.penalties)}</dd><small>${s.penaltyPct}% of the installment</small></div>
       <div class="total"><dt>Principal balance</dt><dd>${fmtPHP(t.balance)}</dd><small>After ${t.receivedCount} of ${s.months} installments</small></div>`;
@@ -1075,7 +1089,7 @@
           <td class="num">${fmtPHP(r.amountDue)}</td>
           <td>${r.received ? fmtDate(r.received) : '<span class="muted">—</span>'}</td>
           <td class="num ${r.penalty ? 'is-late-c' : 'muted'}">${r.received ? fmtPHP(r.penalty) : (r.accruing ? `<span class="is-late-c">${fmtPHP(r.accruing)} so far</span>` : '—')}</td>
-          <td class="num is-php">${fmtPHP(r.amountPHP)}</td>
+          <td class="num is-php">${fmtPHP(r.amountPHP)}${r.brokerFee ? `<br><small class="muted">less ${fmtPHP(r.brokerFee)} broker's fee</small>` : ''}</td>
           <td class="num">${r.rate ? r.rate.toFixed(4) : '—'}</td>
           <td class="num is-usd">${fmtUSD(r.usd)}</td>
           <td class="num">${r.usd != null ? fmtUSD(r.fee) : '—'}</td>
@@ -1114,7 +1128,7 @@
           <div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">${pill(r)}</div>
         </div>
         ${r.received ? `<div class="card-grid">
-          <div><span>Received</span><b class="is-php">${fmtPHP(r.amountPHP)}</b></div>
+          <div><span>Received</span><b class="is-php">${fmtPHP(r.amountPHP)}</b>${r.brokerFee ? `<small class="muted" style="display:block">less ${fmtPHP(r.brokerFee)} broker's fee</small>` : ''}</div>
           <div><span>Net to ${esc(name)}</span><b class="is-usd">${fmtUSD(r.net)}</b></div>
           <div><span>BPI rate</span>${r.rate ? r.rate.toFixed(4) : 'Not entered'}</div>
           <div><span>SPA fee + bank charge</span>${r.usd != null ? `${fmtUSD(r.fee)} + ${fmtUSD(r.bank)}` : '—'}</div>
@@ -1471,6 +1485,9 @@
     F.amount.dataset.touched = hasVal(rec.amountPHP) ? '1' : '';
     F.conv.dataset.touched = rec.convDate ? '1' : '';
     fillShared(rec);
+    const isLast = n === Number(s.months) && brokerFeePHP() > 0;
+    $('f-broker-hint').hidden = !isLast;
+    if (isLast) $('f-broker-hint').textContent = `Last payment: you keep your ${fmtPHP(brokerFeePHP())} broker's fee (${s.brokerPct}% of ${fmtPHP(Number(s.propertyPrice))}) in pesos. Only the rest is converted for ${s.recipient}.`;
     $('f-clear').hidden = !state.records[n];
     $('f-statement').hidden = false;
     $('pay-error').hidden = true;
@@ -1564,13 +1581,15 @@
     const repay = Number(F.repay.value) || 0;
     const name = state.settings.recipient;
     $('pv-php').textContent = php ? fmtPHP(php) : '—';
-    const usd = isX() && F.usd.value !== '' ? Number(F.usd.value) : (php && rate ? round2(php / rate) : null);
+    const broker = !isX() && currentN === Number(state.settings.months) && php ? Math.min(php, brokerFeePHP()) : 0;
+    const usd = isX() && F.usd.value !== '' ? Number(F.usd.value) : (php && rate ? round2((php - broker) / rate) : null);
     $('pv-usd').textContent = usd != null ? fmtUSD(usd) : '—';
     $('pv-net').textContent = usd != null ? fmtUSD(round2(usd - fee - (byMe ? 0 : bank) - repay)) : '—';
+    const lead = broker ? `Your ${fmtPHP(broker)} broker's fee is kept in pesos, so ${fmtPHP(round2(php - broker))} is converted. ` : '';
     const parts = [`Less ${fmtUSD(fee)} SPA fee`];
     parts.push(byMe ? `the ${fmtUSD(bank)} bank charge is paid by you, so ${name} owes you that` : `${fmtUSD(bank)} bank charge`);
     if (repay) parts.push(`${fmtUSD(repay)} repaid to you`);
-    $('pv-note').textContent = parts.join(', ') + '.';
+    $('pv-note').textContent = lead + parts.join(', ') + '.';
     $('f-bank-hint').textContent = byMe ? 'Paid by you; not taken from the amount sent' : `Taken from the amount sent to ${name}`;
   }
 
@@ -1768,7 +1787,7 @@
   const S = {
     principal: $('s-principal'), annualRate: $('s-rate'), months: $('s-months'), payment: $('s-payment'),
     firstDueMonth: $('s-first'), spaFee: $('s-fee'), bankCharge: $('s-bank'), penaltyPct: $('s-penalty'), penaltyMode: $('s-mode'),
-    graceDays: $('s-grace'), recipient: $('s-recipient')
+    graceDays: $('s-grace'), recipient: $('s-recipient'), propertyPrice: $('s-price'), brokerPct: $('s-broker')
   };
   function fillSettings() { Object.entries(S).forEach(([k, el]) => { el.value = state.settings[k]; }); }
   $('s-calc').addEventListener('click', () => {
@@ -2073,7 +2092,9 @@
       if (!xid) kv.push(['Installment due', `${pPHP(r.amountDue)} on ${pDate(r.due)}`]);
       kv.push(
         ['Buyer paid on', pDate(r.received)],
-        ['Amount received from buyer', `${pPHP(r.amountPHP)}${r.penalty ? ` (includes late penalty ${pPHP(r.penalty)})` : ''}`],
+        ['Amount received from buyer', `${pPHP(r.amountPHP)}${r.penalty ? ` (includes late penalty ${pPHP(r.penalty)})` : ''}`]);
+      if (r.brokerFee) kv.push(['Less broker\'s fee (kept in pesos)', `${pPHP(r.brokerFee)}, leaving ${pPHP(r.convertedPHP)} to convert`]);
+      kv.push(
         ['Converted on', pDate(r.convDate)],
         ['BPI rate', r.rate ? `${r.rate.toFixed(4)} PHP per USD` : 'Not entered'],
         [xid ? 'Amount sent in USD' : 'Converted to USD', pUSD(r.usd)],
@@ -2152,6 +2173,7 @@
       if (t.netPending) { y += 7; doc.setFont('helvetica', 'normal'); doc.text(`Still with the SPA, to be sent: ${pUSD(t.netPending)}`, M, y); }
       y += 7; doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...ink2);
       doc.text(`Each installment remittance is less a USD ${num2(s.spaFee)} SPA service fee and a USD ${num2(s.bankCharge)} bank charge.`, M, y);
+      if (t.brokerKept) { y += 5; doc.text(`Installment ${s.months}: the SPA kept a broker's fee of ${pPHP(t.brokerKept)} (${s.brokerPct}% of ${pPHP(Number(s.propertyPrice))}) in pesos before converting.`, M, y); }
       if (t.bankByMe) { y += 5; doc.text(`* Bank charge paid by the SPA out of pocket, not deducted. ${t.owed > 0 ? `${name} owes the SPA ${pUSD(t.owed)} for these.` : 'These have been repaid.'}`, M, y); }
     }
     const fname = xid ? `Statement-${(findExtra(xid).label || 'remittance').replace(/[^\w-]+/g, '-')}-${todayISO()}.pdf`
@@ -2670,7 +2692,7 @@
       'No.', 'Month', 'Due date', 'Amount due (PHP)', 'Date buyer paid', 'Days late', 'Penalty (PHP)',
       'Amount received (PHP)', 'Conversion date', 'BPI rate (PHP/USD)', 'Converted (USD)', 'SPA service fee (USD)', 'Bank charge (USD)',
       `Net to ${name} (USD)`, `Date sent to ${name}`, 'Reference no.', 'Status', 'Proof attached', 'Notes',
-      'Bank charge paid by', 'Repaid to you (USD)'
+      'Bank charge paid by', 'Repaid to you (USD)', "Broker's fee kept (PHP)"
     ]];
     rows.forEach((r, k) => {
       const x = k + 2;
@@ -2678,7 +2700,7 @@
         C.n(r.n), C.s(monthLong(r.i)), C.d(r.due), C.n(r.amountDue, XL_PHP), C.d(r.received),
         r.received ? C.n(r.daysLate) : C.s(''), r.received ? C.n(r.penalty, XL_PHP) : C.s(''),
         C.n(r.amountPHP, XL_PHP), C.d(r.convDate), C.n(r.rate, XL_RATE),
-        C.f(`IF(AND(ISNUMBER(H${x}),N(J${x})>0),ROUND(H${x}/J${x},2),"")`, r.usd, XL_USD),
+        C.f(`IF(AND(ISNUMBER(H${x}),N(J${x})>0),ROUND((H${x}-N(V${x}))/J${x},2),"")`, r.usd, XL_USD),
         r.usd != null ? C.n(r.fee, XL_USD) : C.s(''),
         r.usd != null ? C.n(r.bank, XL_USD) : C.s(''),
         C.f(`IF(ISNUMBER(K${x}),K${x}-N(L${x})-IF(T${x}="You",0,N(M${x}))-N(U${x}),"")`, r.net, XL_USD),
@@ -2687,7 +2709,8 @@
         C.s([r.docs.buyer.length ? `Deposit slip (${r.docs.buyer.length})` : '', r.docs.remit.length ? `Remittance receipt (${r.docs.remit.length})` : ''].filter(Boolean).join(', ')),
         C.s(r.notes),
         r.usd != null ? C.s(r.byMe ? 'You' : name) : C.s(''),
-        r.repay ? C.n(r.repay, XL_USD) : C.s('')
+        r.repay ? C.n(r.repay, XL_USD) : C.s(''),
+        r.brokerFee ? C.n(r.brokerFee, XL_PHP) : C.s('')
       ]);
     });
     const last = rows.length + 1;
@@ -2697,10 +2720,11 @@
       C.s(''), C.s('Total'), C.s(''), sumCol('D', rows.reduce((a, r) => a + r.amountDue, 0), XL_PHP), C.s(''), C.s(''),
       sumCol('G', t.penalties, XL_PHP), sumCol('H', t.collectedInst, XL_PHP), C.s(''), C.s(''),
       sumCol('K', t.usdInst, XL_USD), sumCol('L', t.feesInst, XL_USD), sumCol('M', t.bankInst, XL_USD), sumCol('N', t.netInst, XL_USD),
-      C.s(''), C.s(''), C.s(''), C.s(''), C.s(''), C.s(''), sumCol('U', round2(rows.reduce((a, r) => a + r.repay, 0)), XL_USD)
+      C.s(''), C.s(''), C.s(''), C.s(''), C.s(''), C.s(''), sumCol('U', round2(rows.reduce((a, r) => a + r.repay, 0)), XL_USD),
+      sumCol('V', t.brokerKept, XL_PHP)
     ]);
-    const wsLedger = makeSheet(ledger, [5, 16, 13, 17, 15, 9, 14, 20, 15, 16, 15, 19, 16, 20, 20, 18, 30, 32, 30, 18, 18]);
-    wsLedger['!autofilter'] = { ref: `A1:U${last}` };
+    const wsLedger = makeSheet(ledger, [5, 16, 13, 17, 15, 9, 14, 20, 15, 16, 15, 19, 16, 20, 20, 18, 30, 32, 30, 18, 18, 22]);
+    wsLedger['!autofilter'] = { ref: `A1:V${last}` };
 
     // Downpayment and other remittances
     const ex = allExtras();
@@ -2773,6 +2797,7 @@
       [C.s('Monthly installment'), C.n(Number(s.payment), XL_PHP)],
       [C.s('First due date'), C.d(dueDate(0))],
       [C.s('SPA service fee per installment'), C.n(Number(s.spaFee), XL_USD)],
+      [C.s(`Broker's fee (${s.brokerPct}% of ${fmtPHP(Number(s.propertyPrice))}), kept in pesos from the last installment`), C.n(brokerFeePHP(), XL_PHP)],
       [C.s(`Bank charge per remittance (from ${name}'s share)`), C.n(Number(s.bankCharge), XL_USD)],
       [C.s('Late penalty'), C.s(`${s.penaltyPct}% of the installment, ${s.penaltyMode === 'monthly' ? 'for every 30 days late' : 'once per late installment'}${Number(s.graceDays) ? `, after a ${s.graceDays}-day grace period` : ''}`)],
       [],

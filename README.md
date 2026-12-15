@@ -7,7 +7,7 @@ A small web app for tracking the monthly property installments from the buyer, t
 - 14 monthly installments of ₱368,103.37 (₱4,950,000 at 6.5% compounded monthly), each due on the last day of the month
 - The date the buyer paid, and a 2% late penalty when the buyer pays late
 - The BPI rate and date the SPA converted the pesos to USD
-- The SPA's $200 service fee per installment, and the $15 bank charge per remittance (taken from Uncle Tony's share, not from the SPA fee)
+- The SPA's $200 service fee per installment, and a 5% broker's fee (₱275,000 on the ₱5,500,000 price) kept in pesos from the last installment, and the $15 bank charge per remittance (taken from Uncle Tony's share, not from the SPA fee)
 - When each installment was sent to Uncle Tony, how long it was held, reference numbers and notes
 - Photos of the buyer's deposit slip or email, and of each remittance receipt
 
