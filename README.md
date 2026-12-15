@@ -11,7 +11,7 @@ A small web app for tracking the monthly property installments from the buyer, t
 - When each installment was sent to Uncle Tony, how long it was held, reference numbers and notes
 - Photos of the buyer's deposit slip or email, and of each remittance receipt
 
-All terms can be changed under **Settings and backup**.
+Sections: **Home**, **Payments**, **Reports** and **Settings** (bottom bar on iPhone; gear button at the top). All terms can be changed in Settings.
 
 ## Everyday use
 

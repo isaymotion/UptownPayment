@@ -65,9 +65,36 @@
     color: var(--ink);
     font: 400 15px/1.55 Manrope, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
     font-variant-numeric: tabular-nums;
-    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+    padding: 0 0 env(safe-area-inset-bottom, 0px);
   }
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 64px; }
+
+  /* App bar and section navigation */
+  .appbar { position: sticky; top: 0; z-index: 20; padding-top: env(safe-area-inset-top, 0px);
+    background: color-mix(in srgb, var(--bg) 86%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line); }
+  .appbar-in { max-width: 1180px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 16px; }
+  .appbar .brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 0 1 auto; }
+  .appbar .brand img { width: 36px; height: 36px; border-radius: 9px; flex: none; }
+  .appbar h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mainnav { display: flex; gap: 4px; margin-left: auto; }
+  .nav-btn { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px;
+    font-weight: 700; font-size: 14px; color: var(--ink-2); }
+  .nav-btn svg { width: 18px; height: 18px; flex: none; }
+  .nav-btn:hover { color: var(--ink); }
+  .nav-btn[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+  .nav-btn:focus-visible, .icon-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .icon-btn { all: unset; cursor: pointer; display: none; place-items: center; width: 40px; height: 40px; border-radius: 10px; margin-left: auto; color: var(--ink-2); }
+  .icon-btn svg { width: 22px; height: 22px; }
+  .view-head { display: flex; flex-wrap: wrap; gap: 12px 16px; justify-content: space-between; align-items: center; margin: 4px 0 18px; }
+  .view-head h2 { font-size: clamp(22px, 3vw, 28px); font-weight: 800; letter-spacing: -0.02em; }
+  .view-actions, .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .hero-actions { margin-top: 18px; }
+  .subtitle { margin: 0 0 10px; font-size: 13px; color: var(--ink-2); font-weight: 600; }
+  .panel-card { background: var(--surface); border-radius: 20px; box-shadow: var(--shadow); padding: 22px 24px; margin-top: 20px; }
+  .panel-card .track-scroll { margin-top: 14px; }
+  .syncbar.owed { margin: 16px 0 0; background: var(--late-soft); }
+  #view-reports .tabs { margin-top: 0; }
   h1, h2, h3 { margin: 0; line-height: 1.2; }
   button, input, select, textarea { font: inherit; color: inherit; }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -285,12 +312,25 @@
   .card-grid b { font-size: 15px; font-weight: 800; }
   .card-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
   @media (max-width: 640px) {
-    #ledger-wrap, #panel-ledger .table-note { display: none; }
+    #ledger-wrap, #view-payments .table-note { display: none; }
     .cards { display: grid; }
-    .wrap { padding: 20px 14px 56px; }
-    .hero { padding: 20px 16px; }
-    .actions { width: 100%; }
-    .actions .btn { flex: 1 1 auto; justify-content: center; }
+    .wrap { padding: 16px 14px calc(96px + env(safe-area-inset-bottom, 0px)); }
+    .hero, .panel-card { padding: 20px 16px; }
+    .hero-actions .btn, .view-actions .btn { flex: 1 1 auto; justify-content: center; }
+    /* a backdrop filter would make the fixed bottom bar position itself inside the app bar */
+    .appbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); }
+    .appbar-in { padding: 8px 14px; }
+    .syncbar { font-size: 13px; padding: 10px 14px; }
+
+    .appbar h1 { font-size: 17px; }
+    .icon-btn { display: grid; }
+    .mainnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; margin: 0; gap: 0; justify-content: space-around;
+      background: var(--surface); border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)); }
+    .nav-btn { flex-direction: column; gap: 3px; padding: 6px 12px; font-size: 11px; min-width: 64px; text-align: center; justify-content: center; }
+    .nav-btn svg { width: 24px; height: 24px; }
+    .nav-btn[aria-current="page"] { background: transparent; box-shadow: none; color: var(--php); }
+    .toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+    .view-head h2 { font-size: 24px; }
   }
   /* Catch-up planner */
   .plan { margin-top: 18px; padding: 16px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); }
@@ -302,8 +342,13 @@
   .plan-row input { width: 100%; height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 16px; -webkit-appearance: none; appearance: none; display: block; text-align: left; }
   .plan-row label { font-size: 12px; font-weight: 600; color: var(--ink-2); display: grid; gap: 4px; }
   .plan-row .quick { justify-content: flex-end; }
-  @media (max-width: 640px) { .plan-row { grid-template-columns: 1fr 1fr; } .plan-row > div:first-child { grid-column: 1 / -1; } }
+
   .chip--plan { background: var(--usd-soft); color: var(--usd); }
+  @media (max-width: 640px) {
+    .plan-row { grid-template-columns: 1fr; }
+    .plan-row .quick { justify-content: stretch; }
+    .plan-row .quick .btn { flex: 1 1 0; justify-content: center; }
+  }
 
   /* App lock */
   .lock { position: fixed; inset: 0; z-index: 100; display: none; place-items: center; background: var(--bg); padding: 24px; }
@@ -340,81 +385,97 @@
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
+<header class="appbar">
+  <div class="appbar-in">
     <div class="brand">
-      <img src="icon.svg" alt="" width="52" height="52">
-      <div>
-        <h1 id="title">Payments to Uncle Tony</h1>
-        <p id="subtitle"></p>
-      </div>
+      <img src="icon.svg" alt="" width="36" height="36">
+      <h1 id="title">Payments to Uncle Tony</h1>
     </div>
-    <div class="actions">
-      <button class="btn" id="btn-record" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-        Record a payment
-      </button>
-      <button class="btn btn-primary" id="btn-export" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-        Export to Excel
-      </button>
-      <button class="btn" id="btn-statement" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
-        Statement
-      </button>
-    </div>
-  </header>
+    <nav class="mainnav" aria-label="Sections">
+      <button class="nav-btn" type="button" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>Home</span></button>
+      <button class="nav-btn" type="button" data-go="payments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Payments</span></button>
+      <button class="nav-btn" type="button" data-go="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Reports</span></button>
+      <button class="nav-btn" type="button" data-go="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
+    </nav>
+    <button class="icon-btn" type="button" data-go="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+</header>
 
+<div class="wrap">
   <div class="syncbar" id="syncbar" hidden>
     <span id="sync-text"></span>
     <button class="btn btn-small" type="button" id="sync-save">Save to Files</button>
   </div>
 
-  <section class="hero" aria-labelledby="hero-title">
-    <div class="hero-head">
-      <h2 id="hero-title"></h2>
-      <span class="progress" id="hero-progress"></span>
+  <section class="view" id="view-home" aria-labelledby="hero-title">
+    <div class="hero">
+      <p class="subtitle" id="subtitle"></p>
+      <div class="hero-head">
+        <h2 id="hero-title"></h2>
+        <span class="progress" id="hero-progress"></span>
+      </div>
+      <p class="hero-note" id="hero-note" hidden></p>
+      <div class="hero-actions">
+        <button class="btn btn-primary" id="btn-record" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Record a payment</button>
+        <button class="btn" id="btn-statement" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Statement</button>
+        <button class="btn" id="btn-export" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Excel</button>
+      </div>
+      <div class="plan" id="plan" hidden></div>
     </div>
-    <p class="hero-note" id="hero-note" hidden></p>
-    <div class="plan" id="plan" hidden></div>
-    <div class="track-scroll"><div class="track" id="track"></div></div>
-    <div class="legend" aria-hidden="true">
-      <span><i class="l-sent"></i><span id="legend-sent">Sent to recipient</span></span>
-      <span><i class="l-spa"></i>With SPA, not yet sent</span>
-      <span><i class="l-late"></i>Paid late</span>
-      <span><i class="l-overdue"></i>Overdue</span>
-      <span><i></i>Upcoming</span>
+
+    <dl class="totals" id="totals"></dl>
+    <div class="syncbar owed" id="owed" hidden><span id="owed-text"></span></div>
+
+    <div class="panel-card">
+      <div class="remit-head"><h3>Installments</h3><span>Tap one to record or edit it</span></div>
+      <div class="track-scroll"><div class="track" id="track"></div></div>
+      <div class="legend" aria-hidden="true">
+        <span><i class="l-sent"></i><span id="legend-sent">Sent to recipient</span></span>
+        <span><i class="l-spa"></i>With SPA, not yet sent</span>
+        <span><i class="l-late"></i>Paid late</span>
+        <span><i class="l-overdue"></i>Overdue</span>
+        <span><i></i>Upcoming</span>
+      </div>
     </div>
-    <div class="remit">
+
+    <div class="panel-card">
       <div class="remit-head"><h3 id="remit-title">Remittances by month</h3><span id="remit-sub"></span></div>
       <div class="track-scroll" style="margin-top:14px"><div class="cal" id="cal"></div></div>
     </div>
   </section>
 
-  <dl class="totals" id="totals"></dl>
-  <div class="syncbar owed" id="owed" hidden style="margin:16px 0 0;background:var(--late-soft)"><span id="owed-text"></span></div>
-
-  <nav class="tabs" role="tablist" aria-label="Views">
-    <button class="tab" role="tab" aria-selected="true" aria-controls="panel-ledger" id="tab-ledger">Payment ledger</button>
-    <button class="tab" role="tab" aria-selected="false" aria-controls="panel-fees" id="tab-fees">Fees and bank charges</button>
-    <button class="tab" role="tab" aria-selected="false" aria-controls="panel-rates" id="tab-rates">Exchange rate</button>
-    <button class="tab" role="tab" aria-selected="false" aria-controls="panel-schedule" id="tab-schedule">Amortization schedule</button>
-    <button class="tab" role="tab" aria-selected="false" aria-controls="panel-settings" id="tab-settings">Settings and backup</button>
-  </nav>
-
-  <section class="panel" id="panel-ledger" role="tabpanel" aria-labelledby="tab-ledger">
+  <section class="view" id="view-payments" hidden>
+    <div class="view-head">
+      <h2>Payments</h2>
+      <div class="view-actions">
+        <button class="btn btn-primary" type="button" id="btn-record2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Record a payment</button>
+        <button class="btn" type="button" id="btn-add-extra">Add other remittance</button>
+      </div>
+    </div>
     <div class="table-wrap" id="ledger-wrap"><table id="ledger"></table></div>
     <p class="table-note">Select any row to record or edit that month's payment.</p>
     <div class="cards" id="cards"></div>
 
     <div class="section-head">
       <div><h3>Downpayment and other remittances</h3><p>Money from the buyer outside the monthly installments, such as the downpayment.</p></div>
-      <button class="btn btn-small" type="button" id="btn-add-extra">Add other remittance</button>
     </div>
     <div class="table-wrap" id="extras-wrap"><table id="extras"></table></div>
     <div class="extras-cards" id="extras-cards"></div>
   </section>
 
+  <section class="view" id="view-reports" hidden>
+    <div class="view-head">
+      <h2>Reports</h2>
+      <div class="view-actions">
+        <button class="btn" type="button" id="btn-statement2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Statement PDF</button>
+        <button class="btn btn-primary" type="button" id="btn-export2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Export to Excel</button>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Reports">
+      <button class="tab" role="tab" aria-selected="true" aria-controls="panel-fees" id="tab-fees">Fees and bank charges</button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="panel-rates" id="tab-rates">Exchange rate</button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="panel-schedule" id="tab-schedule">Amortization</button>
+    </nav>
   <section class="panel" id="panel-fees" role="tabpanel" aria-labelledby="tab-fees" hidden>
     <div class="table-wrap"><table id="fees"></table></div>
     <p class="table-note" id="fees-note"></p>
@@ -435,9 +496,38 @@
     <div class="table-wrap"><table id="schedule"></table></div>
     <p class="table-note" id="schedule-note"></p>
   </section>
+  </section>
 
-  <section class="panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+  <section class="view" id="view-settings" hidden>
+    <div class="view-head"><h2>Settings</h2></div>
     <div class="settings">
+      <div class="box">
+        <h3>Google Drive sync</h3>
+        <p id="gd-status">Keep your iPhone, iPad and computer in step automatically. Records and photos go to a "Payments to Uncle Tony" folder in your Google Drive.</p>
+        <div class="fields" id="gd-key-row" hidden>
+          <label class="field wide">Google sign-in key (Client ID)<input type="text" id="gd-client" autocomplete="off" placeholder="…apps.googleusercontent.com"></label>
+        </div>
+        <div class="row-actions">
+          <button class="btn btn-primary" type="button" id="gd-connect">Connect Google Drive</button>
+          <button class="btn" type="button" id="gd-sync" hidden>Sync now</button>
+          <button class="btn btn-danger" type="button" id="gd-off" hidden>Disconnect</button>
+        </div>
+      </div>
+
+      <div class="box">
+        <h3>Backup to Files or iCloud</h3>
+        <p>Save a copy of your records and photos, or open one. Opening a backup from your other device merges it with what is here, keeping the newer version of each payment.</p>
+        <p class="muted" id="storage-info" style="font-size:13px;margin:0"></p>
+        <div class="row-actions">
+          <button class="btn btn-primary" type="button" id="btn-backup">Save to Files or iCloud</button>
+          <button class="btn" type="button" id="btn-restore">Open a backup</button>
+          <input type="file" id="restore-file" accept="application/json,.json" hidden>
+        </div>
+        <div class="row-actions" style="margin-top:28px">
+          <button class="btn btn-danger" type="button" id="btn-reset">Erase all records</button>
+        </div>
+      </div>
+
       <form class="box" id="settings-form" novalidate>
         <h3>Payment terms</h3>
         <p>These drive the due dates, penalties, and amortization schedule.</p>
@@ -462,33 +552,6 @@
         <p class="error" id="settings-error" hidden></p>
         <div class="row-actions"><button class="btn btn-primary" type="submit">Save settings</button></div>
       </form>
-
-      <div class="box">
-        <h3>Sync and backup</h3>
-        <p>Records and photos are saved on this device only. To use the app on both your iPhone and iPad, tap Save to Files on one device and choose iCloud Drive, then use Open a backup on the other. Opening a backup merges it with what is already here, keeping the newer version of each payment.</p>
-        <p class="muted" id="storage-info" style="font-size:13px;margin:0"></p>
-        <div class="row-actions">
-          <button class="btn btn-primary" type="button" id="btn-backup">Save to Files or iCloud</button>
-          <button class="btn" type="button" id="btn-restore">Open a backup</button>
-          <input type="file" id="restore-file" accept="application/json,.json" hidden>
-        </div>
-        <div class="row-actions" style="margin-top:28px">
-          <button class="btn btn-danger" type="button" id="btn-reset">Erase all records</button>
-        </div>
-      </div>
-
-      <div class="box">
-        <h3>Google Drive sync</h3>
-        <p id="gd-status">Keep your iPhone, iPad and computer in step automatically. Records and photos go to a "Payments to Uncle Tony" folder in your Google Drive.</p>
-        <div class="fields" id="gd-key-row" hidden>
-          <label class="field wide">Google sign-in key (Client ID)<input type="text" id="gd-client" autocomplete="off" placeholder="…apps.googleusercontent.com"></label>
-        </div>
-        <div class="row-actions">
-          <button class="btn btn-primary" type="button" id="gd-connect">Connect Google Drive</button>
-          <button class="btn" type="button" id="gd-sync" hidden>Sync now</button>
-          <button class="btn btn-danger" type="button" id="gd-off" hidden>Disconnect</button>
-        </div>
-      </div>
 
       <div class="box">
         <h3>App lock</h3>
@@ -1200,7 +1263,8 @@
       const label = d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
       const yr = (k === 0 || d.getUTCMonth() === 0) ? ` ${d.getUTCFullYear()}` : '';
       const exHere = ex.filter((x) => exMonth(x) === key);
-      const chips = exHere.map((x) => `<button type="button" class="chip ${x.status === 'sent' ? '' : (x.planDate ? 'chip--plan' : 'chip--due')}" data-x="${esc(x.id)}" title="${esc(x.label)}">${esc(x.label)} ${x.status === 'sent' ? 'sent' : (x.planDate ? 'planned' : 'held')}</button>`)
+      const short = (l) => l.replace(/^downpayment,?\s*(part\s*)?/i, 'DP ').replace(/\s+/g, ' ').trim().slice(0, 12);
+      const chips = exHere.map((x) => `<button type="button" class="chip ${x.status === 'sent' ? '' : (x.planDate ? 'chip--plan' : 'chip--due')}" data-x="${esc(x.id)}" title="${esc(x.label)}">${esc(short(x.label))} ${x.status === 'sent' ? 'sent' : (x.planDate ? 'planned' : 'held')}</button>`)
         .concat(sent.map((r) => `<button type="button" class="chip" data-n="${r.n}" title="Installment ${r.n} sent ${esc(fmtDate(r.sentDate))}">No. ${r.n} sent</button>`))
         .concat(planHere.map((r) => `<button type="button" class="chip chip--plan" data-n="${r.n}" title="Installment ${r.n} planned for ${esc(fmtDate(planOf(r)))}">No. ${r.n} planned</button>`))
         .concat(dueHere.map((r) => `<button type="button" class="chip chip--due" data-n="${r.n}" title="Installment ${r.n} not yet sent">No. ${r.n} ${r.received ? 'held' : 'due'}</button>`)).join('');
@@ -1643,6 +1707,7 @@
     if (target.closest('#track, #cal, #ledger, #fees, #schedule, #cards, #plan, #rates')) openPayment(Number(target.dataset.n));
   });
   $('btn-add-extra').addEventListener('click', () => openExtra(null));
+  $('btn-record2').addEventListener('click', () => $('btn-record').click());
   function quickExtraSent(id) {
     const x = findExtra(id);
     if (!x) return;
@@ -1667,22 +1732,37 @@
   });
 
   // ---------- tabs ----------
-  const tabs = ['ledger', 'fees', 'rates', 'schedule', 'settings'];
-  tabs.forEach((name, idx) => {
-    $(`tab-${name}`).addEventListener('click', () => selectTab(name));
-    $(`tab-${name}`).addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      const next = tabs[(idx + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
-      selectTab(next); $(`tab-${next}`).focus();
+  const VIEWS = ['home', 'payments', 'reports', 'settings'];
+  const SUBS = ['fees', 'rates', 'schedule'];
+  function showView(v) {
+    if (!VIEWS.includes(v)) v = 'home';
+    VIEWS.forEach((x) => { $(`view-${x}`).hidden = x !== v; });
+    document.querySelectorAll('.nav-btn').forEach((b) => {
+      if (b.dataset.go === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
-  });
-  function selectTab(name) {
-    tabs.forEach((t) => {
+    try { localStorage.setItem('uncle-tony-payments-view', v); } catch (e) { /* ignore */ }
+    window.scrollTo(0, 0);
+  }
+  function selectSub(name) {
+    SUBS.forEach((t) => {
       $(`tab-${t}`).setAttribute('aria-selected', String(t === name));
       $(`tab-${t}`).tabIndex = t === name ? 0 : -1;
       $(`panel-${t}`).hidden = t !== name;
     });
   }
+  function selectTab(name) {
+    if (SUBS.includes(name)) { showView('reports'); selectSub(name); }
+    else showView(name === 'ledger' ? 'payments' : name);
+  }
+  document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.go)));
+  SUBS.forEach((name, idx) => {
+    $(`tab-${name}`).addEventListener('click', () => selectSub(name));
+    $(`tab-${name}`).addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const next = SUBS[(idx + (e.key === 'ArrowRight' ? 1 : SUBS.length - 1)) % SUBS.length];
+      selectSub(next); $(`tab-${next}`).focus();
+    });
+  });
 
   // ---------- settings ----------
   const S = {
@@ -2080,6 +2160,7 @@
     shareOrDownload(file, 'Statement', 'Statement ready.');
   }
   $('btn-statement').addEventListener('click', () => makeStatement(null));
+  $('btn-statement2').addEventListener('click', () => makeStatement(null));
   $('f-statement').addEventListener('click', () => {
     if (isX()) { if (currentX) makeStatement(null, currentX); return; }
     if (!state.records[currentN]) { toast('Save this payment first, then make its statement.'); return; }
@@ -2731,6 +2812,7 @@
     toast('Excel file downloaded.');
   }
   $('btn-export').addEventListener('click', exportExcel);
+  $('btn-export2').addEventListener('click', exportExcel);
 
   // ---------- toast ----------
   let toastTimer;
@@ -2751,7 +2833,10 @@
 
   // ---------- init ----------
   fillSettings();
-  selectTab('ledger');
+  selectSub('fees');
+  let startView = 'home';
+  try { startView = localStorage.getItem('uncle-tony-payments-view') || 'home'; } catch (e) { /* ignore */ }
+  showView(startView);
   renderAll();
   showStorage();
   renderLockSettings();
