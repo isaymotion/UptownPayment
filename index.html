@@ -285,7 +285,7 @@
   .card-grid b { font-size: 15px; font-weight: 800; }
   .card-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
   @media (max-width: 640px) {
-    #panel-ledger .table-wrap, #panel-ledger .table-note { display: none; }
+    #ledger-wrap, #panel-ledger .table-note { display: none; }
     .cards { display: grid; }
     .wrap { padding: 20px 14px 56px; }
     .hero { padding: 20px 16px; }
@@ -326,6 +326,13 @@
   .gain { color: var(--php); font-weight: 700; }
   .loss { color: var(--late); font-weight: 700; }
   .ocr-status { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+
+  #dlg[data-mode="x"] .n-only, #dlg:not([data-mode="x"]) .x-only { display: none !important; }
+  .section-head { display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: space-between; align-items: center; margin: 28px 0 12px; }
+  .section-head h3 { font-size: 17px; font-weight: 800; }
+  .section-head p { margin: 2px 0 0; font-size: 13px; color: var(--ink-2); }
+  .extras-cards { display: none; gap: 12px; }
+  @media (max-width: 640px) { #extras-wrap { display: none; } .extras-cards { display: grid; } }
 
   .label-row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
   footer { margin-top: 40px; font-size: 13px; color: var(--ink-2); }
@@ -385,6 +392,7 @@
   </section>
 
   <dl class="totals" id="totals"></dl>
+  <div class="syncbar owed" id="owed" hidden style="margin:16px 0 0;background:var(--late-soft)"><span id="owed-text"></span></div>
 
   <nav class="tabs" role="tablist" aria-label="Views">
     <button class="tab" role="tab" aria-selected="true" aria-controls="panel-ledger" id="tab-ledger">Payment ledger</button>
@@ -395,9 +403,16 @@
   </nav>
 
   <section class="panel" id="panel-ledger" role="tabpanel" aria-labelledby="tab-ledger">
-    <div class="table-wrap"><table id="ledger"></table></div>
+    <div class="table-wrap" id="ledger-wrap"><table id="ledger"></table></div>
     <p class="table-note">Select any row to record or edit that month's payment.</p>
     <div class="cards" id="cards"></div>
+
+    <div class="section-head">
+      <div><h3>Downpayment and other remittances</h3><p>Money from the buyer outside the monthly installments, such as the downpayment.</p></div>
+      <button class="btn btn-small" type="button" id="btn-add-extra">Add other remittance</button>
+    </div>
+    <div class="table-wrap" id="extras-wrap"><table id="extras"></table></div>
+    <div class="extras-cards" id="extras-cards"></div>
   </section>
 
   <section class="panel" id="panel-fees" role="tabpanel" aria-labelledby="tab-fees" hidden>
@@ -526,10 +541,11 @@
       <div class="dlg-group">
         <h4>Buyer to SPA</h4>
         <div class="fields">
+          <label class="field wide x-only">What is this payment?<input type="text" id="f-label" placeholder="e.g. Downpayment" autocomplete="off"></label>
           <label class="field"><span class="label-row">Date buyer paid<button type="button" class="inline-link" data-today="f-received">Today</button></span><input type="date" id="f-received"></label>
-          <label class="field">Penalty (PHP)<input type="number" step="0.01" min="0" id="f-penalty" inputmode="decimal"><span class="hint" id="f-penalty-hint"></span></label>
+          <label class="field n-only">Penalty (PHP)<input type="number" step="0.01" min="0" id="f-penalty" inputmode="decimal"><span class="hint" id="f-penalty-hint"></span></label>
           <label class="field wide">Amount received (PHP)<input type="number" step="0.01" min="0" id="f-amount" inputmode="decimal">
-            <button type="button" class="inline-link" id="f-fill">Use expected amount</button></label>
+            <button type="button" class="inline-link n-only" id="f-fill">Use expected amount</button></label>
           <div class="doc-slot">
             <div class="doc-head"><span>Deposit slip or email screenshot from the buyer</span>
               <div class="doc-btns"><button type="button" class="btn btn-small" data-cam="buyer">Scan with camera</button><button type="button" class="btn btn-small" data-pick="buyer">Choose photo or file</button></div></div>
@@ -549,6 +565,9 @@
           <label class="field">BPI rate (PHP per USD)<input type="number" step="0.0001" min="0" id="f-rate" placeholder="e.g. 57.85" inputmode="decimal"><button type="button" class="inline-link" id="f-lastrate" hidden></button></label>
           <label class="field">SPA service fee (USD)<input type="number" step="0.01" min="0" id="f-fee" inputmode="decimal"><span class="hint">Not reduced by the bank charge</span></label>
           <label class="field">Bank charge (USD)<input type="number" step="0.01" min="0" id="f-bank" inputmode="decimal"><span class="hint" id="f-bank-hint">Taken from the amount sent</span></label>
+          <label class="field">Bank charge paid by<select id="f-chargeby"><option value="tony" id="f-chargeby-tony">Taken from the recipient's share</option><option value="me">Me, out of my pocket (to be repaid)</option></select></label>
+          <label class="field">Repay me from this remittance (USD)<input type="number" step="0.01" min="0" id="f-repay" inputmode="decimal"><span class="hint" id="f-repay-hint"></span></label>
+          <label class="field x-only">Amount sent (USD)<input type="number" step="0.01" min="0" id="f-usd" inputmode="decimal"><span class="hint">From the bank receipt. Leave blank to work it out from pesos and rate</span></label>
           <label class="field"><span class="label-row"><span id="f-sent-label">Date sent to recipient</span><button type="button" class="inline-link" data-today="f-sent">Today</button></span><input type="date" id="f-sent"></label>
           <label class="field">Reference or transaction number<input type="text" id="f-ref" autocomplete="off"></label>
           <div class="doc-slot">
@@ -642,6 +661,7 @@
     return {
       settings: { ...DEFAULT_SETTINGS, ...((p && p.settings) || {}) },
       records: (p && p.records) || {},
+      extras: (p && Array.isArray(p.extras)) ? p.extras : [],
       deleted: (p && p.deleted) || {},
       meta: { ...((p && p.meta) || {}) }
     };
@@ -729,7 +749,9 @@
     const usd = amountPHP != null && rate ? round2(amountPHP / rate) : null;
     const fee = usd != null ? Number(hasVal(rec.spaFee) ? rec.spaFee : s.spaFee) : 0;
     const bank = usd != null ? Number(hasVal(rec.bankCharge) ? rec.bankCharge : s.bankCharge) : 0;
-    const net = usd != null ? round2(usd - fee - bank) : null;
+    const byMe = rec.chargeBy === 'me';
+    const repay = usd != null ? Number(rec.repay || 0) : 0;
+    const net = usd != null ? round2(usd - fee - (byMe ? 0 : bank) - repay) : null;
     const docs = { buyer: (rec.docs && rec.docs.buyer) || [], remit: (rec.docs && rec.docs.remit) || [] };
     const heldDays = received && !rec.sentDate ? Math.max(0, daysBetween(received, todayISO())) : null;
     const t = todayISO();
@@ -741,7 +763,7 @@
     else status = 'upcoming';
     const accruing = status === 'overdue' ? autoPenalty(i, t) : 0;
     return {
-      n, i, due, amountDue, received, daysLate, isLate, penalty, amountPHP, rate, usd, fee, bank, net, docs, heldDays,
+      n, i, due, amountDue, received, daysLate, isLate, penalty, amountPHP, rate, usd, fee, bank, byMe, repay, net, docs, heldDays,
       convDate: rec.convDate || '', sentDate: rec.sentDate || '', ref: rec.ref || '', notes: rec.notes || '',
       status, accruing
     };
@@ -780,7 +802,35 @@
     }[r.status];
   }
 
+  // Downpayment and other one-off remittances, outside the 14 installments
+  function computeExtra(x) {
+    const s = state.settings;
+    const amountPHP = hasVal(x.amountPHP) ? Number(x.amountPHP) : null;
+    const rate = hasVal(x.rate) && Number(x.rate) > 0 ? Number(x.rate) : null;
+    const usd = hasVal(x.usd) ? Number(x.usd) : (amountPHP != null && rate ? round2(amountPHP / rate) : null);
+    const fee = usd != null ? Number(x.spaFee || 0) : 0;
+    const bank = usd != null ? Number(hasVal(x.bankCharge) ? x.bankCharge : s.bankCharge) : 0;
+    const byMe = x.chargeBy === 'me';
+    const repay = usd != null ? Number(x.repay || 0) : 0;
+    const net = usd != null ? round2(usd - fee - (byMe ? 0 : bank) - repay) : null;
+    const received = x.receivedDate || '';
+    const status = x.sentDate ? 'sent' : 'spa';
+    const heldDays = !x.sentDate && received ? Math.max(0, daysBetween(received, todayISO())) : null;
+    return {
+      x: true, id: x.id, label: x.label || 'Other remittance', received, amountPHP, rate, usd, fee, bank, byMe, repay, net,
+      convDate: x.convDate || '', sentDate: x.sentDate || '', ref: x.ref || '', notes: x.notes || '',
+      docs: { buyer: (x.docs && x.docs.buyer) || [], remit: (x.docs && x.docs.remit) || [] },
+      planDate: x.planDate || '', status, heldDays, penalty: 0, isLate: false
+    };
+  }
+  function allExtras() {
+    return state.extras.map(computeExtra).sort((a, b) => ((a.received || a.sentDate || '9') < (b.received || b.sentDate || '9') ? -1 : 1));
+  }
+
   function totals(rows) {
+    const ex = allExtras();
+    const both = rows.concat(ex);
+    const sumB = (f) => round2(both.reduce((a, r) => a + (f(r) || 0), 0));
     const sum = (f) => round2(rows.reduce((a, r) => a + (f(r) || 0), 0));
     const received = rows.filter((r) => r.received);
     const sched = schedule();
@@ -788,14 +838,26 @@
     return {
       receivedCount: received.length,
       sentCount: rows.filter((r) => r.status === 'sent').length,
-      collected: sum((r) => r.amountPHP),
+      collected: sumB((r) => r.amountPHP),
+      collectedInst: sum((r) => r.amountPHP),
       penalties: sum((r) => r.penalty),
-      usd: sum((r) => r.usd),
-      fees: sum((r) => r.fee),
-      bank: sum((r) => r.bank),
-      net: sum((r) => r.net),
-      netSent: sum((r) => r.status === 'sent' ? r.net : 0),
-      netPending: sum((r) => r.status === 'spa' ? r.net : 0),
+      usd: sumB((r) => r.usd),
+      usdInst: sum((r) => r.usd),
+      fees: sumB((r) => r.fee),
+      feesInst: sum((r) => r.fee),
+      bank: sumB((r) => r.bank),
+      bankInst: sum((r) => r.bank),
+      bankByMe: sumB((r) => (r.byMe ? r.bank : 0)),
+      bankFromTony: sumB((r) => (r.byMe ? 0 : r.bank)),
+      repaid: sumB((r) => r.repay),
+      repaidSent: sumB((r) => (r.status === 'sent' ? r.repay : 0)),
+      owed: round2(sumB((r) => (r.byMe && r.status === 'sent' ? r.bank : 0)) - sumB((r) => (r.status === 'sent' ? r.repay : 0))),
+      net: sumB((r) => r.net),
+      netInst: sum((r) => r.net),
+      netSent: sumB((r) => r.status === 'sent' ? r.net : 0),
+      netPending: sumB((r) => r.status === 'spa' ? r.net : 0),
+      extrasCount: ex.length,
+      extrasSent: ex.filter((r) => r.status === 'sent').length,
       balance: Math.max(0, balance)
     };
   }
@@ -809,6 +871,7 @@
     renderTotals(t);
     renderLedger(rows, t);
     renderCards(rows);
+    renderExtras();
     renderFees(rows, t);
     renderSchedule(rows);
     renderCalendar(rows);
@@ -823,6 +886,7 @@
     $('legend-sent').textContent = `Sent to ${s.recipient}`;
     $('f-sent-label').textContent = `Date sent to ${s.recipient}`;
     $('f-bank-hint').textContent = `Taken from the amount sent to ${s.recipient}`;
+    $('f-chargeby-tony').textContent = `Taken from ${s.recipient}'s share`;
     $('s-bank-hint').textContent = `Taken from what ${s.recipient} receives, not from the SPA fee`;
     document.title = `Payments to ${s.recipient}`;
   }
@@ -845,11 +909,11 @@
         note.hidden = false;
       }
     }
-    const held = rows.filter((r) => r.status === 'spa');
+    const held = heldItems(rows);
     if (held.length) {
       const oldest = held[0];
       const worth = held.every((r) => r.net != null) ? `, worth ${fmtUSD(round2(held.reduce((a, r) => a + r.net, 0)))} net` : '';
-      note.textContent = (note.hidden ? '' : note.textContent + ' ') + `${held.length} ${held.length === 1 ? 'installment is' : 'installments are'} waiting to be sent to ${s.recipient}${worth}. The oldest (installment ${oldest.n}) has been held ${oldest.heldDays} ${oldest.heldDays === 1 ? 'day' : 'days'}.`;
+      note.textContent = (note.hidden ? '' : note.textContent + ' ') + `${held.length} ${held.length === 1 ? 'payment is' : 'payments are'} waiting to be sent to ${s.recipient}${worth}. The oldest (${oldest.x ? oldest.label.toLowerCase() : `installment ${oldest.n}`}) has been held ${oldest.heldDays} ${oldest.heldDays === 1 ? 'day' : 'days'}.`;
       note.hidden = false;
     }
     $('hero-progress').textContent = `${t.receivedCount} of ${rows.length} received, ${t.sentCount} sent`;
@@ -867,8 +931,13 @@
     }).join('');
   }
 
+  // Installments and other remittances that the SPA still holds, oldest first
+  function heldItems(rows) {
+    return rows.filter((r) => r.status === 'spa').concat(allExtras().filter((x) => x.status === 'spa' && (x.received || x.amountPHP != null)))
+      .sort((a, b) => (b.heldDays || 0) - (a.heldDays || 0));
+  }
   function renderPlan(rows) {
-    const held = rows.filter((r) => r.status === 'spa');
+    const held = heldItems(rows);
     const box = $('plan');
     box.hidden = !held.length;
     if (!held.length) return;
@@ -877,12 +946,21 @@
     box.innerHTML = `<h3>Catch-up plan</h3>
       <p>${held.length} remittance${held.length === 1 ? '' : 's'} to send, oldest first${total ? `, ${total} in all to ${name}` : ''}. Pick a date for each; it shows on the calendar below and in your reminders.</p>
       ${held.map((r) => `<div class="plan-row">
-        <div><b>No. ${r.n} · ${monthLong(r.i)}</b><small>Held ${r.heldDays} day${r.heldDays === 1 ? '' : 's'} · ${r.net != null ? `${fmtUSD(r.net)} to ${name}` : 'BPI rate not entered yet'}</small></div>
-        <label>Plan to send<input type="date" data-plan="${r.n}" value="${esc((state.records[r.n] || {}).planDate || '')}"></label>
-        <span class="quick"><button type="button" class="btn btn-small" data-n="${r.n}">Details</button><button type="button" class="btn btn-small btn-go" data-quick="sent" data-qn="${r.n}">Sent today</button></span>
+        <div><b>${r.x ? `${esc(r.label)}${r.amountPHP != null ? ` · ${fmtPHP(r.amountPHP)}` : ''}` : `No. ${r.n} · ${monthLong(r.i)}`}</b><small>${r.heldDays != null ? `Held ${r.heldDays} day${r.heldDays === 1 ? '' : 's'} · ` : ''}${r.net != null ? `${fmtUSD(r.net)} to ${name}` : 'BPI rate not entered yet'}</small></div>
+        <label>Plan to send<input type="date" ${r.x ? `data-plan-x="${esc(r.id)}"` : `data-plan="${r.n}"`} value="${esc(r.x ? r.planDate : ((state.records[r.n] || {}).planDate || ''))}"></label>
+        <span class="quick"><button type="button" class="btn btn-small" ${r.x ? `data-x="${esc(r.id)}"` : `data-n="${r.n}"`}>Details</button><button type="button" class="btn btn-small btn-go" data-quick="${r.x ? 'xsent' : 'sent'}" ${r.x ? `data-qx="${esc(r.id)}"` : `data-qn="${r.n}"`}>Sent today</button></span>
       </div>`).join('')}`;
   }
   $('plan').addEventListener('change', (e) => {
+    const xe = e.target.closest('[data-plan-x]');
+    if (xe) {
+      const id = xe.dataset.planX;
+      state.extras = state.extras.map((x) => (x.id === id ? { ...x, planDate: xe.value, updated: nowISO() } : x));
+      persist();
+      renderCalendar(allRows());
+      toast(xe.value ? `Planned for ${fmtDate(xe.value)}.` : 'Plan date removed.');
+      return;
+    }
     const el = e.target.closest('[data-plan]');
     if (!el) return;
     const n = Number(el.dataset.plan);
@@ -896,12 +974,15 @@
   function renderTotals(t) {
     const s = state.settings;
     $('totals').innerHTML = `
-      <div class="total"><dt>Collected from buyer</dt><dd class="is-php">${fmtPHP(t.collected)}</dd><small>${t.receivedCount} installment${t.receivedCount === 1 ? '' : 's'}</small></div>
-      <div class="total"><dt>Sent to ${esc(s.recipient)}</dt><dd class="is-usd">${fmtUSD(t.netSent)}</dd><small>${t.netPending ? `${fmtUSD(t.netPending)} more is with the SPA` : `From ${t.sentCount} remittance${t.sentCount === 1 ? '' : 's'}`}</small></div>
+      <div class="total"><dt>Collected from buyer</dt><dd class="is-php">${fmtPHP(t.collected)}</dd><small>${t.receivedCount} installment${t.receivedCount === 1 ? '' : 's'}${t.extrasCount ? ` plus downpayment and other` : ''}</small></div>
+      <div class="total"><dt>Sent to ${esc(s.recipient)}</dt><dd class="is-usd">${fmtUSD(t.netSent)}</dd><small>${t.netPending ? `${fmtUSD(t.netPending)} more is with the SPA` : `From ${t.sentCount + t.extrasSent} remittance${t.sentCount + t.extrasSent === 1 ? '' : 's'}`}</small></div>
       <div class="total"><dt>SPA service fees</dt><dd>${fmtUSD(t.fees)}</dd><small>${fmtUSD(Number(s.spaFee))} per installment</small></div>
-      <div class="total"><dt>Bank charges</dt><dd>${fmtUSD(t.bank)}</dd><small>${fmtUSD(Number(s.bankCharge))} per remittance, from ${esc(s.recipient)}'s share</small></div>
+      <div class="total"><dt>Bank charges</dt><dd>${fmtUSD(t.bank)}</dd><small>${t.bankByMe ? `${fmtUSD(t.bankFromTony)} from ${esc(s.recipient)}'s share, ${fmtUSD(t.bankByMe)} paid by you` : `${fmtUSD(Number(s.bankCharge))} per remittance, from ${esc(s.recipient)}'s share`}</small></div>
       <div class="total"><dt>Late penalties</dt><dd class="${t.penalties ? 'is-late-c' : ''}">${fmtPHP(t.penalties)}</dd><small>${s.penaltyPct}% of the installment</small></div>
       <div class="total"><dt>Principal balance</dt><dd>${fmtPHP(t.balance)}</dd><small>After ${t.receivedCount} of ${s.months} installments</small></div>`;
+    const owe = $('owed');
+    owe.hidden = !(t.owed > 0);
+    if (t.owed > 0) $('owed-text').textContent = `${s.recipient} owes you ${fmtUSD(t.owed)} for remittance charges you paid yourself${t.repaidSent ? ` (after ${fmtUSD(t.repaidSent)} already repaid)` : ''}. To repay yourself, enter it under "Repay me from this remittance" when you record the next one.`;
   }
 
   function pill(r) {
@@ -945,8 +1026,8 @@
       </tbody>
       <tfoot><tr>
         <td></td><td>Total</td><td></td><td class="num">${fmtPHP(rows.reduce((a, r) => a + r.amountDue, 0))}</td><td></td>
-        <td class="num">${fmtPHP(t.penalties)}</td><td class="num">${fmtPHP(t.collected)}</td><td></td>
-        <td class="num">${fmtUSD(t.usd)}</td><td class="num">${fmtUSD(t.fees)}</td><td class="num">${fmtUSD(t.bank)}</td><td class="num">${fmtUSD(t.net)}</td>
+        <td class="num">${fmtPHP(t.penalties)}</td><td class="num">${fmtPHP(t.collectedInst)}</td><td></td>
+        <td class="num">${fmtUSD(t.usdInst)}</td><td class="num">${fmtUSD(t.feesInst)}</td><td class="num">${fmtUSD(t.bankInst)}</td><td class="num">${fmtUSD(t.netInst)}</td>
         <td colspan="4"></td>
       </tr></tfoot>`;
   }
@@ -1020,22 +1101,55 @@
     });
   }
 
+  function renderExtras() {
+    const ex = allExtras();
+    const name = esc(state.settings.recipient);
+    const bankTxt = (r) => r.usd != null ? `${fmtUSD(r.bank)}${r.byMe ? ' <span class="pill pill--late">Paid by you</span>' : ''}` : '—';
+    const quickX = (r) => r.status === 'spa' ? `<button type="button" class="btn btn-small btn-go" data-quick="xsent" data-qx="${esc(r.id)}">Sent today</button>` : '';
+    const statusPill = (r) => `<span class="pill pill--${r.status}">${r.status === 'sent' ? `Sent to ${name}` : 'With SPA'}</span>${r.status === 'spa' && r.heldDays ? ` <span class="pill">Held ${r.heldDays}d</span>` : ''}`;
+    $('extras').innerHTML = `<thead><tr><th>Payment</th><th>Buyer paid</th><th class="num">Received (PHP)</th><th class="num">BPI rate</th>
+      <th class="num">Sent (USD)</th><th class="num">SPA fee</th><th class="num">Bank charge</th><th class="num">Repaid to you</th><th class="num">Net to ${name} (USD)</th><th>Sent on</th><th>Proof</th><th>Status</th><th></th></tr></thead>
+      <tbody>${ex.length ? ex.map((r) => `<tr data-x="${esc(r.id)}">
+        <td><strong>${esc(r.label)}</strong></td><td>${r.received ? fmtDate(r.received) : '<span class="muted">—</span>'}</td>
+        <td class="num is-php">${fmtPHP(r.amountPHP)}</td><td class="num">${r.rate ? r.rate.toFixed(4) : '—'}</td>
+        <td class="num is-usd">${fmtUSD(r.usd)}</td><td class="num">${r.usd != null ? fmtUSD(r.fee) : '—'}</td>
+        <td class="num">${bankTxt(r)}</td><td class="num">${r.repay ? fmtUSD(r.repay) : '—'}</td>
+        <td class="num"><strong>${fmtUSD(r.net)}</strong></td><td>${r.sentDate ? fmtDate(r.sentDate) : '<span class="muted">—</span>'}</td>
+        <td>${proofText(r).map((x) => `<span class="pill">${x}</span>`).join(' ') || '<span class="muted">—</span>'}</td>
+        <td>${statusPill(r)}</td><td><span class="quick">${quickX(r)}<button type="button" class="btn btn-small">Edit</button></span></td></tr>`).join('')
+        : '<tr><td colspan="13" class="muted">Nothing yet. Use Add other remittance for the downpayment or any other amount outside the installments.</td></tr>'}</tbody>`;
+    $('extras-cards').innerHTML = ex.map((r) => `
+      <article class="card" data-x="${esc(r.id)}">
+        <div class="card-head"><div><h4>${esc(r.label)}</h4><small>${r.received ? `Paid ${fmtDate(r.received)}` : ''}${r.sentDate ? ` · sent ${fmtDate(r.sentDate)}` : ''}</small></div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">${statusPill(r)}</div></div>
+        <div class="card-grid">
+          <div><span>Received</span><b class="is-php">${fmtPHP(r.amountPHP)}</b></div>
+          <div><span>Net to ${name}</span><b class="is-usd">${fmtUSD(r.net)}</b></div>
+          <div><span>BPI rate</span>${r.rate ? r.rate.toFixed(4) : 'Not entered'}</div>
+          <div><span>Bank charge</span>${bankTxt(r)}</div>
+        </div>
+        <div class="card-foot"><span>${proofText(r).map((x) => `<span class="pill">${x}</span>`).join(' ')}</span>
+          <span class="quick">${quickX(r)}<button type="button" class="btn btn-small">Edit</button></span></div>
+      </article>`).join('') || '<p class="muted" style="margin:0;font-size:14px">Nothing yet.</p>';
+  }
+
   function renderFees(rows, t) {
-    const feeRows = rows.filter((r) => r.usd != null);
+    const feeRows = rows.filter((r) => r.usd != null).concat(allExtras().filter((r) => r.usd != null));
     let running = 0;
     $('fees').innerHTML = `
       <thead><tr><th>No.</th><th>Month</th><th>Converted on</th><th>Sent on</th><th class="num">BPI rate</th>
       <th class="num">SPA fee (USD)</th><th class="num">SPA fee in PHP</th><th class="num">SPA fees to date (USD)</th><th class="num">Bank charge (USD)</th></tr></thead>
       <tbody>${feeRows.length ? feeRows.map((r) => {
         running = round2(running + r.fee);
-        return `<tr data-n="${r.n}"><td>${r.n}</td><td>${monthLong(r.i)}</td><td>${fmtDate(r.convDate)}</td><td>${fmtDate(r.sentDate)}</td>
-          <td class="num">${r.rate.toFixed(4)}</td><td class="num">${fmtUSD(r.fee)}</td>
-          <td class="num">${fmtPHP(round2(r.fee * r.rate))}</td><td class="num">${fmtUSD(running)}</td><td class="num">${fmtUSD(r.bank)}</td></tr>`;
+        const head = r.x ? `<tr data-x="${esc(r.id)}"><td>—</td><td>${esc(r.label)}</td>` : `<tr data-n="${r.n}"><td>${r.n}</td><td>${monthLong(r.i)}</td>`;
+        return `${head}<td>${fmtDate(r.convDate)}</td><td>${fmtDate(r.sentDate)}</td>
+          <td class="num">${r.rate ? r.rate.toFixed(4) : '—'}</td><td class="num">${fmtUSD(r.fee)}</td>
+          <td class="num">${r.rate ? fmtPHP(round2(r.fee * r.rate)) : '—'}</td><td class="num">${fmtUSD(running)}</td><td class="num">${fmtUSD(r.bank)}${r.byMe ? ' (paid by you)' : ''}</td></tr>`;
       }).join('') : `<tr><td colspan="9" class="muted">No conversions yet. Record a payment with a BPI rate to see its service fee here.</td></tr>`}
       </tbody>
       <tfoot><tr><td></td><td>Total</td><td></td><td></td><td></td><td class="num">${fmtUSD(t.fees)}</td>
-      <td class="num">${fmtPHP(round2(feeRows.reduce((a, r) => a + r.fee * r.rate, 0)))}</td><td></td><td class="num">${fmtUSD(t.bank)}</td></tr></tfoot>`;
-    $('fees-note').textContent = `Fees count once a payment is converted to USD. The SPA fee is per installment; the bank charge is taken from what ${state.settings.recipient} receives.`;
+      <td class="num">${fmtPHP(round2(feeRows.reduce((a, r) => a + (r.rate ? r.fee * r.rate : 0), 0)))}</td><td></td><td class="num">${fmtUSD(t.bank)}</td></tr></tfoot>`;
+    $('fees-note').textContent = `Fees count once a payment is converted to USD. The SPA fee is per installment; the bank charge is taken from what ${state.settings.recipient} receives unless you paid it yourself${t.bankByMe ? ` (${fmtUSD(t.bankByMe)} so far, which ${state.settings.recipient} owes you)` : ''}.`;
   }
 
   function renderSchedule(rows) {
@@ -1061,15 +1175,20 @@
   function ymKey(iso) { return iso.slice(0, 7); }
   function renderCalendar(rows) {
     const s = state.settings;
-    const [y0, m0] = firstYM();
+    const ex = allExtras();
+    const exMonth = (x) => (x.sentDate ? ymKey(x.sentDate) : (x.planDate ? ymKey(x.planDate) : (x.received ? ymKey(x.received) : '')));
+    const firstKey = [state.settings.firstDueMonth].concat(ex.map(exMonth).filter(Boolean)).sort()[0];
+    const [y0, m0] = firstKey.split('-').map(Number);
+    const offset = (y0 - firstYM()[0]) * 12 + (m0 - firstYM()[1]);
     const lastTermKey = ymKey(dueDate(rows.length - 1));
     const planOf = (r) => (r.status === 'spa' && (state.records[r.n] || {}).planDate) || '';
     const keys = [lastTermKey, ymKey(todayISO())]
       .concat(rows.filter((r) => r.sentDate).map((r) => ymKey(r.sentDate)))
-      .concat(rows.filter(planOf).map((r) => ymKey(planOf(r))));
+      .concat(rows.filter(planOf).map((r) => ymKey(planOf(r))))
+      .concat(ex.map(exMonth).filter(Boolean));
     const endKey = keys.sort().pop();
     const [ye, me] = endKey.split('-').map(Number);
-    const count = Math.max(rows.length, (ye - y0) * 12 + (me - m0) + 1);
+    const count = Math.max(rows.length - offset, (ye - y0) * 12 + (me - m0) + 1);
     const nowKey = ymKey(todayISO());
     const cells = [];
     for (let k = 0; k < count; k++) {
@@ -1080,7 +1199,9 @@
       const planHere = rows.filter((r) => planOf(r) && ymKey(planOf(r)) === key);
       const label = d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
       const yr = (k === 0 || d.getUTCMonth() === 0) ? ` ${d.getUTCFullYear()}` : '';
-      const chips = sent.map((r) => `<button type="button" class="chip" data-n="${r.n}" title="Installment ${r.n} sent ${esc(fmtDate(r.sentDate))}">No. ${r.n} sent</button>`)
+      const exHere = ex.filter((x) => exMonth(x) === key);
+      const chips = exHere.map((x) => `<button type="button" class="chip ${x.status === 'sent' ? '' : (x.planDate ? 'chip--plan' : 'chip--due')}" data-x="${esc(x.id)}" title="${esc(x.label)}">${esc(x.label)} ${x.status === 'sent' ? 'sent' : (x.planDate ? 'planned' : 'held')}</button>`)
+        .concat(sent.map((r) => `<button type="button" class="chip" data-n="${r.n}" title="Installment ${r.n} sent ${esc(fmtDate(r.sentDate))}">No. ${r.n} sent</button>`))
         .concat(planHere.map((r) => `<button type="button" class="chip chip--plan" data-n="${r.n}" title="Installment ${r.n} planned for ${esc(fmtDate(planOf(r)))}">No. ${r.n} planned</button>`))
         .concat(dueHere.map((r) => `<button type="button" class="chip chip--due" data-n="${r.n}" title="Installment ${r.n} not yet sent">No. ${r.n} ${r.received ? 'held' : 'due'}</button>`)).join('');
       cells.push(`<div class="cal-m${key === nowKey ? ' is-now' : ''}${key > lastTermKey ? ' is-after' : ''}"><b>${label}${yr}</b>${chips || '<small>Nothing sent</small>'}</div>`);
@@ -1088,7 +1209,7 @@
     const cal = $('cal');
     cal.style.setProperty('--count', count);
     cal.innerHTML = cells.join('');
-    const extra = count - rows.length;
+    const extra = count + offset - rows.length;
     $('remit-sub').textContent = extra > 0
       ? `Runs ${extra} ${extra === 1 ? 'month' : 'months'} past the ${rows.length}-month term so late remittances have a place`
       : `Sent installments appear in the month they were sent to ${s.recipient}`;
@@ -1098,8 +1219,12 @@
   const dlg = $('dlg');
   const F = {
     received: $('f-received'), penalty: $('f-penalty'), amount: $('f-amount'), conv: $('f-conv'),
-    rate: $('f-rate'), fee: $('f-fee'), bank: $('f-bank'), sent: $('f-sent'), ref: $('f-ref'), notes: $('f-notes')
+    rate: $('f-rate'), fee: $('f-fee'), bank: $('f-bank'), sent: $('f-sent'), ref: $('f-ref'), notes: $('f-notes'),
+    label: $('f-label'), usd: $('f-usd'), chargeBy: $('f-chargeby'), repay: $('f-repay')
   };
+  let currentX = null;
+  const isX = () => dlg.dataset.mode === 'x';
+  const findExtra = (id) => state.extras.find((x) => x.id === id);
 
   // ---------- attached photos (IndexedDB; records only hold the ids) ----------
   const DB_NAME = 'uncle-tony-payments-docs';
@@ -1168,10 +1293,9 @@
     if (draft) Object.values(draft.urls).forEach((u) => URL.revokeObjectURL(u));
     draft = { buyer: [], remit: [], added: {}, removed: [], urls: {}, meta: {} };
   }
-  async function loadDraft(n) {
+  async function loadDraft(rec) {
     resetDraft();
     const mine = draft;
-    const rec = state.records[n] || {};
     const ids = { buyer: (rec.docs && rec.docs.buyer) || [], remit: (rec.docs && rec.docs.remit) || [] };
     mine.buyer = ids.buyer.slice();
     mine.remit = ids.remit.slice();
@@ -1249,7 +1373,16 @@
   $('viewer-close').addEventListener('click', () => viewer.close());
   viewer.addEventListener('click', (e) => { if (e.target === viewer) viewer.close(); });
 
+  function fillShared(rec) {
+    F.chargeBy.value = rec.chargeBy === 'me' ? 'me' : 'tony';
+    F.repay.value = hasVal(rec.repay) && Number(rec.repay) ? rec.repay : '';
+    const owed = totals(allRows()).owed;
+    $('f-repay-hint').textContent = owed > 0 ? `${state.settings.recipient} owes you ${fmtUSD(owed)}. It comes off this remittance.` : 'Only if you are paying yourself back';
+  }
+
   function openPayment(n) {
+    dlg.dataset.mode = 'n';
+    currentX = null;
     currentN = n;
     const i = n - 1;
     const s = state.settings;
@@ -1273,11 +1406,44 @@
     F.penalty.dataset.touched = hasVal(rec.penalty) ? '1' : '';
     F.amount.dataset.touched = hasVal(rec.amountPHP) ? '1' : '';
     F.conv.dataset.touched = rec.convDate ? '1' : '';
+    fillShared(rec);
     $('f-clear').hidden = !state.records[n];
+    $('f-statement').hidden = false;
     $('pay-error').hidden = true;
     syncAuto();
     updatePreview();
-    loadDraft(n);
+    loadDraft(rec);
+    dlg.showModal();
+  }
+
+  function openExtra(id) {
+    const s = state.settings;
+    const rec = (id && findExtra(id)) || {};
+    dlg.dataset.mode = 'x';
+    currentN = null;
+    currentX = id || null;
+    $('dlg-title').textContent = rec.label || 'Downpayment or other remittance';
+    $('dlg-sub').textContent = 'Outside the monthly installments. No late penalty applies.';
+    F.label.value = rec.label || (state.extras.length ? '' : 'Downpayment');
+    F.received.value = rec.receivedDate || '';
+    F.penalty.value = '';
+    F.amount.value = hasVal(rec.amountPHP) ? rec.amountPHP : '';
+    F.conv.value = rec.convDate || '';
+    F.rate.value = hasVal(rec.rate) ? rec.rate : '';
+    F.usd.value = hasVal(rec.usd) ? rec.usd : '';
+    F.fee.value = hasVal(rec.spaFee) ? rec.spaFee : 0;
+    F.bank.value = hasVal(rec.bankCharge) ? rec.bankCharge : s.bankCharge;
+    F.sent.value = rec.sentDate || '';
+    F.ref.value = rec.ref || '';
+    F.notes.value = rec.notes || '';
+    $('f-lastrate').hidden = true;
+    F.conv.dataset.touched = rec.convDate ? '1' : '';
+    fillShared(rec);
+    $('f-clear').hidden = !id;
+    $('f-statement').hidden = !id;
+    $('pay-error').hidden = true;
+    updatePreview();
+    loadDraft(rec);
     dlg.showModal();
   }
 
@@ -1305,6 +1471,10 @@
   }
 
   function syncAuto() {
+    if (isX()) {
+      if (!F.conv.dataset.touched && F.received.value) F.conv.value = F.received.value;
+      return;
+    }
     const i = currentN - 1;
     const auto = autoPenalty(i, F.received.value);
     const s = state.settings;
@@ -1326,11 +1496,18 @@
     const rate = Number(F.rate.value) || 0;
     const fee = Number(F.fee.value) || 0;
     const bank = Number(F.bank.value) || 0;
+    const byMe = F.chargeBy.value === 'me';
+    const repay = Number(F.repay.value) || 0;
+    const name = state.settings.recipient;
     $('pv-php').textContent = php ? fmtPHP(php) : '—';
-    const usd = php && rate ? round2(php / rate) : null;
+    const usd = isX() && F.usd.value !== '' ? Number(F.usd.value) : (php && rate ? round2(php / rate) : null);
     $('pv-usd').textContent = usd != null ? fmtUSD(usd) : '—';
-    $('pv-net').textContent = usd != null ? fmtUSD(round2(usd - fee - bank)) : '—';
-    $('pv-note').textContent = `Less ${fmtUSD(fee)} SPA fee and ${fmtUSD(bank)} bank charge`;
+    $('pv-net').textContent = usd != null ? fmtUSD(round2(usd - fee - (byMe ? 0 : bank) - repay)) : '—';
+    const parts = [`Less ${fmtUSD(fee)} SPA fee`];
+    parts.push(byMe ? `the ${fmtUSD(bank)} bank charge is paid by you, so ${name} owes you that` : `${fmtUSD(bank)} bank charge`);
+    if (repay) parts.push(`${fmtUSD(repay)} repaid to you`);
+    $('pv-note').textContent = parts.join(', ') + '.';
+    $('f-bank-hint').textContent = byMe ? 'Paid by you; not taken from the amount sent' : `Taken from the amount sent to ${name}`;
   }
 
   F.received.addEventListener('change', () => { syncAuto(); updatePreview(); });
@@ -1341,7 +1518,9 @@
   });
   F.amount.addEventListener('input', () => { F.amount.dataset.touched = F.amount.value === '' ? '' : '1'; updatePreview(); });
   F.conv.addEventListener('input', () => { F.conv.dataset.touched = F.conv.value ? '1' : ''; });
-  [F.rate, F.fee, F.bank].forEach((el) => el.addEventListener('input', updatePreview));
+  [F.rate, F.fee, F.bank, F.repay, F.usd].forEach((el) => el.addEventListener('input', updatePreview));
+  F.chargeBy.addEventListener('change', updatePreview);
+  F.label.addEventListener('input', () => { $('dlg-title').textContent = F.label.value || 'Downpayment or other remittance'; });
   $('f-fill').addEventListener('click', () => { F.amount.value = expectedAmount().toFixed(2); F.amount.dataset.touched = ''; updatePreview(); });
   $('f-cancel').addEventListener('click', () => dlg.close());
 
@@ -1352,6 +1531,7 @@
     const err = $('pay-error');
     const fail = (msg) => { err.textContent = msg; err.hidden = false; };
     const hasDocs = draft && (draft.buyer.length || draft.remit.length);
+    if (isX()) return saveExtra(fail);
     if (!F.received.value && (F.amount.value || F.sent.value || F.rate.value || hasDocs)) return fail('Add the date the buyer paid first.');
     if (F.received.value && !F.amount.value) return fail('Enter the amount received in pesos.');
     if (F.sent.value && F.received.value && F.sent.value < F.received.value) return fail('The send date is before the date the buyer paid. Check both dates.');
@@ -1376,6 +1556,8 @@
       sentDate: F.sent.value,
       ref: F.ref.value.trim(),
       notes: F.notes.value.trim(),
+      chargeBy: F.chargeBy.value === 'me' ? 'me' : '',
+      repay: F.repay.value === '' ? '' : Number(F.repay.value),
       docs: { buyer: draft.buyer.slice(), remit: draft.remit.slice() },
       planDate: (state.records[currentN] && state.records[currentN].planDate) || '',
       updated: nowISO()
@@ -1388,7 +1570,57 @@
     toast(`Installment ${currentN} saved.`);
   });
 
+  async function saveExtra(fail) {
+    if (!F.label.value.trim()) return fail('Say what this payment is, for example Downpayment.');
+    if (!F.amount.value && !F.usd.value) return fail('Enter the pesos received or the dollars sent.');
+    if (F.sent.value && !F.usd.value && !(F.amount.value && F.rate.value)) return fail('Enter the BPI rate or the USD amount sent.');
+    const added = Object.values(draft.added);
+    try {
+      if (added.length) await docPut(added);
+      await docDel(draft.removed);
+    } catch (err) {
+      return fail('The photos could not be saved on this device. Free up storage or remove a photo, then try again.');
+    }
+    const old = (currentX && findExtra(currentX)) || {};
+    const id = currentX || `x${Date.now().toString(36)}`;
+    const rec = {
+      id, label: F.label.value.trim(),
+      receivedDate: F.received.value,
+      amountPHP: F.amount.value === '' ? '' : Number(F.amount.value),
+      convDate: F.conv.value,
+      rate: F.rate.value ? Number(F.rate.value) : '',
+      usd: F.usd.value === '' ? '' : Number(F.usd.value),
+      spaFee: F.fee.value === '' ? 0 : Number(F.fee.value),
+      bankCharge: F.bank.value === '' ? '' : Number(F.bank.value),
+      chargeBy: F.chargeBy.value === 'me' ? 'me' : '',
+      repay: F.repay.value === '' ? '' : Number(F.repay.value),
+      sentDate: F.sent.value,
+      ref: F.ref.value.trim(),
+      notes: F.notes.value.trim(),
+      docs: { buyer: draft.buyer.slice(), remit: draft.remit.slice() },
+      planDate: old.planDate || '',
+      updated: nowISO()
+    };
+    state.extras = state.extras.filter((x) => x.id !== id).concat([rec]);
+    delete state.deleted[`x:${id}`];
+    draft.added = {};
+    persist();
+    renderAll();
+    dlg.close();
+    toast(`${rec.label} saved.`);
+  }
+
   $('f-clear').addEventListener('click', () => {
+    if (isX()) {
+      const x = findExtra(currentX);
+      if (!x || !confirm(`Delete "${x.label}", including its photos?`)) return;
+      docDel(((x.docs && x.docs.buyer) || []).concat((x.docs && x.docs.remit) || [])).catch(() => {});
+      state.extras = state.extras.filter((e) => e.id !== currentX);
+      state.deleted[`x:${currentX}`] = nowISO();
+      persist(); renderAll(); dlg.close();
+      toast(`${x.label} deleted.`);
+      return;
+    }
     if (!confirm(`Clear everything recorded for installment ${currentN}, including its photos?`)) return;
     const rec = state.records[currentN] || {};
     docDel(((rec.docs && rec.docs.buyer) || []).concat((rec.docs && rec.docs.remit) || [])).catch(() => {});
@@ -1403,11 +1635,31 @@
   // Open dialog from track, ledger rows, buttons
   document.addEventListener('click', (e) => {
     const q = e.target.closest('[data-quick]');
-    if (q) { quickAction(q.dataset.quick, Number(q.dataset.qn)); return; }
+    if (q) { if (q.dataset.quick === 'xsent') quickExtraSent(q.dataset.qx); else quickAction(q.dataset.quick, Number(q.dataset.qn)); return; }
+    const xt = e.target.closest('[data-x]');
+    if (xt && document.body.contains(xt)) { openExtra(xt.dataset.x); return; }
     const target = e.target.closest('[data-n]');
     if (!target || !document.body.contains(target)) return;
     if (target.closest('#track, #cal, #ledger, #fees, #schedule, #cards, #plan, #rates')) openPayment(Number(target.dataset.n));
   });
+  $('btn-add-extra').addEventListener('click', () => openExtra(null));
+  function quickExtraSent(id) {
+    const x = findExtra(id);
+    if (!x) return;
+    if (computeExtra(x).usd == null) {
+      openExtra(id);
+      F.sent.value = todayISO();
+      toast('Enter the BPI rate or the USD amount sent, then tap Save payment.');
+      return;
+    }
+    const prev = { ...x };
+    state.extras = state.extras.map((e) => (e.id === id ? { ...e, sentDate: todayISO(), updated: nowISO() } : e));
+    persist(); renderAll();
+    toast(`${x.label} marked sent today.`, { label: 'Undo', fn: () => {
+      state.extras = state.extras.map((e) => (e.id === id ? prev : e));
+      persist(); renderAll(); toast('Undone.');
+    } });
+  }
   $('btn-record').addEventListener('click', () => {
     const rows = allRows();
     const next = rows.find((r) => !r.received) || rows.find((r) => r.status === 'spa') || rows[rows.length - 1];
@@ -1542,6 +1794,7 @@
     const keys = new Set([...Object.keys(state.records), ...Object.keys(state.deleted), ...Object.keys(rRecs), ...Object.keys(rDel)]);
     let changed = 0;
     keys.forEach((n) => {
+      if (String(n).startsWith('x:')) return;
       const lr = state.records[n];
       const rr = rRecs[n];
       const lt = Math.max(tms(lr && lr.updated), tms(state.deleted[n]));
@@ -1551,6 +1804,21 @@
       if (!rr && !rDel[n]) return;
       if (rr && tms(rr.updated) >= tms(rDel[n])) { state.records[n] = rr; delete state.deleted[n]; }
       else { delete state.records[n]; state.deleted[n] = rDel[n]; }
+      changed++;
+    });
+    const rEx = Array.isArray(data.extras) ? data.extras : [];
+    const ids = new Set(state.extras.map((x) => x.id).concat(rEx.map((x) => x.id)).concat(Object.keys(rDel).filter((k) => k.startsWith('x:')).map((k) => k.slice(2))));
+    ids.forEach((id) => {
+      const lx = state.extras.find((x) => x.id === id);
+      const rx = rEx.find((x) => x.id === id);
+      const k = `x:${id}`;
+      const lt = Math.max(tms(lx && lx.updated), tms(state.deleted[k]));
+      const rt = Math.max(tms(rx && rx.updated), tms(rDel[k]));
+      if ((lx || state.deleted[k]) && rt <= lt) return;
+      if (!rx && !rDel[k]) return;
+      state.extras = state.extras.filter((x) => x.id !== id);
+      if (rx && tms(rx.updated) >= tms(rDel[k])) { state.extras.push(rx); delete state.deleted[k]; }
+      else state.deleted[k] = rDel[k];
       changed++;
     });
     if (data.settings && tms(data.meta && data.meta.settingsUpdated) > tms(state.meta.settingsUpdated)) {
@@ -1586,6 +1854,19 @@
     try {
       const data = JSON.parse(await file.text());
       if (!data || typeof data.settings !== 'object' || typeof data.records !== 'object') throw new Error('shape');
+      if (data.kind === 'import') {
+        const docs = Array.isArray(data.docs) ? data.docs.map((x) => ({ ...x, data: fromB64(x.data) })) : [];
+        const what = (data.extras || []).map((x) => x.label).join(' and ') || 'these entries';
+        const go = await ask('Add to your records?', `This adds ${what} to the records on this device. Nothing else changes.`,
+          [{ label: 'Cancel', value: false }, { label: 'Add', value: true, primary: true }]);
+        if (!go) return;
+        try { if (docs.length) await docPut(docs); } catch (e) { toast('Entries added, but the photos could not be saved on this device.'); }
+        const changed = mergeIn(data);
+        persist(changed > 0);
+        renderAll(); showStorage();
+        toast(changed ? `Added ${changed} entr${changed === 1 ? 'y' : 'ies'}.` : 'Already added. Nothing changed.');
+        return;
+      }
       const count = Object.keys(data.records).length;
       const nDocs = Array.isArray(data.docs) ? data.docs.length : 0;
       const when = data.exported ? fmtDate(localISO(new Date(data.exported))) : 'an unknown date';
@@ -1676,7 +1957,7 @@
     return { url, w: img.naturalWidth, h: img.naturalHeight, fmt: x.type === 'image/png' ? 'PNG' : 'JPEG' };
   }
 
-  async function makeStatement(n) {
+  async function makeStatement(n, xid) {
     try { await loadScript(JSPDF_SRC); }
     catch (e) { toast('The PDF tool did not load. Check your internet connection and try again.'); return; }
     const { jsPDF } = window.jspdf;
@@ -1684,7 +1965,7 @@
     const rows = allRows();
     const t = totals(rows);
     const name = s.recipient;
-    const landscape = n == null;
+    const landscape = n == null && !xid;
     const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: landscape ? 'landscape' : 'portrait' });
     const W = doc.internal.pageSize.getWidth();
     const H = doc.internal.pageSize.getHeight();
@@ -1703,24 +1984,27 @@
 
     let y;
     if (!landscape) {
-      const r = rows[n - 1];
-      const rec = state.records[n] || {};
-      header(`Remittance statement: installment ${n} of ${s.months}`, `Payments to ${name} · ${monthLong(r.i)}`);
+      const r = xid ? computeExtra(findExtra(xid)) : rows[n - 1];
+      const rec = xid ? findExtra(xid) : (state.records[n] || {});
+      if (xid) header(`Remittance statement: ${String(r.label).replace(/₱/g, 'PHP ')}`, `Payments to ${name}`);
+      else header(`Remittance statement: installment ${n} of ${s.months}`, `Payments to ${name} · ${monthLong(r.i)}`);
       y = 44;
-      const kv = [
-        ['Installment due', `${pPHP(r.amountDue)} on ${pDate(r.due)}`],
+      const kv = [];
+      if (!xid) kv.push(['Installment due', `${pPHP(r.amountDue)} on ${pDate(r.due)}`]);
+      kv.push(
         ['Buyer paid on', pDate(r.received)],
         ['Amount received from buyer', `${pPHP(r.amountPHP)}${r.penalty ? ` (includes late penalty ${pPHP(r.penalty)})` : ''}`],
         ['Converted on', pDate(r.convDate)],
         ['BPI rate', r.rate ? `${r.rate.toFixed(4)} PHP per USD` : 'Not entered'],
-        ['Converted to USD', pUSD(r.usd)],
-        ['Less SPA service fee', r.usd != null ? pUSD(r.fee) : '-'],
-        ['Less bank charge', r.usd != null ? pUSD(r.bank) : '-'],
+        [xid ? 'Amount sent in USD' : 'Converted to USD', pUSD(r.usd)],
+        ['Less SPA service fee', r.usd != null ? (r.fee ? pUSD(r.fee) : 'None') : '-'],
+        [r.byMe ? 'Bank charge (paid by the SPA, to be repaid)' : 'Less bank charge', r.usd != null ? pUSD(r.bank) : '-']);
+      if (r.repay) kv.push(['Less repayment to the SPA', pUSD(r.repay)]);
+      kv.push(
         [`Net to ${name}`, pUSD(r.net)],
         [`Sent to ${name} on`, r.sentDate ? pDate(r.sentDate) : 'Not yet sent'],
-        ['Reference number', r.ref || '-']
-      ];
-      if (r.notes) kv.push(['Notes', r.notes]);
+        ['Reference number', r.ref || '-']);
+      if (r.notes) kv.push(['Notes', String(r.notes).replace(/₱/g, 'PHP ')]);
       doc.setFontSize(11);
       kv.forEach(([k, v]) => {
         const strong = k.startsWith('Net to');
@@ -1735,8 +2019,9 @@
       });
       y += 6;
       doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...ink2);
-      doc.text(`To date: ${t.sentCount} of ${s.months} installments sent, ${pUSD(t.netSent)} in all to ${name}.`, M, y);
+      doc.text(`To date: ${t.sentCount} of ${s.months} installments sent; ${pUSD(t.netSent)} in all to ${name}, including the downpayment and other remittances.`, M, y);
       if (t.netPending) { y += 6; doc.text(`Still with the SPA: ${pUSD(t.netPending)}.`, M, y); }
+      if (t.owed > 0) { y += 6; doc.text(`${name} owes the SPA ${pUSD(t.owed)} for bank charges paid on his behalf.`, M, y); }
 
       // Attached proof, one image per page
       const imgs = [];
@@ -1748,7 +2033,7 @@
         if (!im) continue;
         doc.addPage();
         doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(...ink);
-        doc.text(`${label}: installment ${n}`, M, 18);
+        doc.text(`${label}: ${xid ? r.label : `installment ${n}`}`, M, 18);
         const maxW = W - 2 * M, maxH = H - 34;
         const k = Math.min(maxW / im.w, maxH / im.h);
         doc.addImage(im.url, im.fmt, M, 26, im.w * k, im.h * k);
@@ -1756,7 +2041,7 @@
     } else {
       header(`Remittance statement: payments to ${name}`, `${s.months} installments of ${pPHP(Number(s.payment))} starting ${monthLong(0)}`);
       y = 42;
-      const cols = [['No.', 10], ['Month', 30], ['Buyer paid', 24], ['Received (PHP)', 30], ['BPI rate', 18], ['USD', 24], ['SPA fee', 20], ['Bank', 16], [`Net to ${name}`, 30], ['Sent on', 24], ['Reference', 39]];
+      const cols = [['No.', 8], ['Payment', 42], ['Buyer paid', 24], ['Received (PHP)', 28], ['BPI rate', 17], ['USD', 22], ['SPA fee', 17], ['Bank', 17], [`Net to ${name}`, 30], ['Sent on', 24], ['Reference', 36]];
       const right = new Set([3, 4, 5, 6, 7, 8]);
       const drawRow = (cells, bold) => {
         let x = M;
@@ -1773,26 +2058,30 @@
       doc.setFontSize(9); doc.setTextColor(...ink2);
       drawRow(cols.map((c) => c[0]), true);
       doc.setTextColor(...ink);
-      rows.filter((r) => r.received).forEach((r) => {
+      const pdfSafe = (str) => String(str).replace(/₱/g, 'PHP ');
+      allExtras().concat(rows.filter((r) => r.received)).forEach((r) => {
         if (y > H - 30) { doc.addPage(); y = 20; }
-        drawRow([r.n, monthLong(r.i), pDate(r.received), num2(r.amountPHP), r.rate ? r.rate.toFixed(4) : '-',
-          r.usd != null ? num2(r.usd) : '-', r.usd != null ? num2(r.fee) : '-', r.usd != null ? num2(r.bank) : '-',
+        drawRow([r.x ? '-' : r.n, r.x ? pdfSafe(r.label) : monthLong(r.i), pDate(r.received), r.amountPHP != null ? num2(r.amountPHP) : '-', r.rate ? r.rate.toFixed(4) : '-',
+          r.usd != null ? num2(r.usd) : '-', r.usd != null ? num2(r.fee) : '-', r.usd != null ? `${num2(r.bank)}${r.byMe ? '*' : ''}` : '-',
           r.net != null ? num2(r.net) : '-', r.sentDate ? pDate(r.sentDate) : 'Not yet sent', r.ref || '']);
       });
       drawRow(['', 'Total', '', num2(t.collected), '', num2(t.usd), num2(t.fees), num2(t.bank), num2(t.net), '', ''], true);
       y += 6;
       doc.setFontSize(11); doc.setFont('helvetica', 'bold');
-      doc.text(`Sent to ${name}: ${pUSD(t.netSent)} (${t.sentCount} of ${s.months} installments)`, M, y);
+      doc.text(`Sent to ${name}: ${pUSD(t.netSent)} (${t.sentCount} of ${s.months} installments${t.extrasSent ? `, plus ${t.extrasSent} other remittance${t.extrasSent === 1 ? '' : 's'}` : ''})`, M, y);
       if (t.netPending) { y += 7; doc.setFont('helvetica', 'normal'); doc.text(`Still with the SPA, to be sent: ${pUSD(t.netPending)}`, M, y); }
       y += 7; doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...ink2);
-      doc.text(`Each remittance is less a USD ${num2(s.spaFee)} SPA service fee and a USD ${num2(s.bankCharge)} bank charge.`, M, y);
+      doc.text(`Each installment remittance is less a USD ${num2(s.spaFee)} SPA service fee and a USD ${num2(s.bankCharge)} bank charge.`, M, y);
+      if (t.bankByMe) { y += 5; doc.text(`* Bank charge paid by the SPA out of pocket, not deducted. ${t.owed > 0 ? `${name} owes the SPA ${pUSD(t.owed)} for these.` : 'These have been repaid.'}`, M, y); }
     }
-    const fname = n == null ? `Statement-${name.replace(/[^\w-]+/g, '-')}-${todayISO()}.pdf` : `Statement-installment-${n}-${todayISO()}.pdf`;
+    const fname = xid ? `Statement-${(findExtra(xid).label || 'remittance').replace(/[^\w-]+/g, '-')}-${todayISO()}.pdf`
+      : n == null ? `Statement-${name.replace(/[^\w-]+/g, '-')}-${todayISO()}.pdf` : `Statement-installment-${n}-${todayISO()}.pdf`;
     const file = new File([doc.output('blob')], fname, { type: 'application/pdf' });
     shareOrDownload(file, 'Statement', 'Statement ready.');
   }
   $('btn-statement').addEventListener('click', () => makeStatement(null));
   $('f-statement').addEventListener('click', () => {
+    if (isX()) { if (currentX) makeStatement(null, currentX); return; }
     if (!state.records[currentN]) { toast('Save this payment first, then make its statement.'); return; }
     makeStatement(currentN);
   });
@@ -1823,6 +2112,11 @@
         event(`send-${r.n}`, plan, `Send installment ${r.n} to ${s.recipient}${r.net != null ? ` (${fmtUSD(r.net)})` : ''}`, `Buyer paid ${fmtDate(r.received)}. Record it as sent in the Payments app afterwards.`);
         count++;
       }
+    });
+    allExtras().filter((x) => x.status === 'spa').forEach((x) => {
+      const plan = x.planDate || addDays(todayISO(), 7);
+      event(`send-${x.id}`, plan, `Send ${x.label} to ${s.recipient}${x.net != null ? ` (${fmtUSD(x.net)})` : ''}`, 'Record it as sent in the Payments app afterwards.');
+      count++;
     });
     out.push('END:VCALENDAR');
     return { text: out.join('\r\n'), count };
@@ -2181,7 +2475,7 @@
       if (dataFile) changed = mergeIn(await (await gfetch(`${DAPI}/${dataFile.id}?alt=media`)).json());
 
       const needed = new Set();
-      Object.values(state.records).forEach((r) => ((r.docs && r.docs.buyer) || []).concat((r.docs && r.docs.remit) || []).forEach((id) => needed.add(id)));
+      Object.values(state.records).concat(state.extras).forEach((r) => ((r.docs && r.docs.buyer) || []).concat((r.docs && r.docs.remit) || []).forEach((id) => needed.add(id)));
       const remote = new Map(files.filter((f) => f.appProperties && f.appProperties.docId).map((f) => [f.appProperties.docId, f]));
       const local = await docAll();
       const have = new Set(local.map((x) => x.id));
@@ -2199,7 +2493,7 @@
         pushed++;
       }
       const payload = new Blob([JSON.stringify({ app: 'uncle-tony-payments', version: 3, exported: nowISO(),
-        settings: state.settings, records: state.records, deleted: state.deleted, meta: { settingsUpdated: state.meta.settingsUpdated } })], { type: 'application/json' });
+        settings: state.settings, records: state.records, extras: state.extras, deleted: state.deleted, meta: { settingsUpdated: state.meta.settingsUpdated } })], { type: 'application/json' });
       if (dataFile) await gfetch(`${DUP}/${dataFile.id}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: payload });
       else await driveUpload({ name: 'sync.json', parents: [fid], mimeType: 'application/json' }, payload);
       state.meta.lastDriveSync = state.meta.lastBackup = nowISO();
@@ -2294,7 +2588,8 @@
     const ledger = [[
       'No.', 'Month', 'Due date', 'Amount due (PHP)', 'Date buyer paid', 'Days late', 'Penalty (PHP)',
       'Amount received (PHP)', 'Conversion date', 'BPI rate (PHP/USD)', 'Converted (USD)', 'SPA service fee (USD)', 'Bank charge (USD)',
-      `Net to ${name} (USD)`, `Date sent to ${name}`, 'Reference no.', 'Status', 'Proof attached', 'Notes'
+      `Net to ${name} (USD)`, `Date sent to ${name}`, 'Reference no.', 'Status', 'Proof attached', 'Notes',
+      'Bank charge paid by', 'Repaid to you (USD)'
     ]];
     rows.forEach((r, k) => {
       const x = k + 2;
@@ -2305,11 +2600,13 @@
         C.f(`IF(AND(ISNUMBER(H${x}),N(J${x})>0),ROUND(H${x}/J${x},2),"")`, r.usd, XL_USD),
         r.usd != null ? C.n(r.fee, XL_USD) : C.s(''),
         r.usd != null ? C.n(r.bank, XL_USD) : C.s(''),
-        C.f(`IF(ISNUMBER(K${x}),K${x}-N(L${x})-N(M${x}),"")`, r.net, XL_USD),
+        C.f(`IF(ISNUMBER(K${x}),K${x}-N(L${x})-IF(T${x}="You",0,N(M${x}))-N(U${x}),"")`, r.net, XL_USD),
         C.d(r.sentDate), C.s(r.ref),
         C.s(statusText(r) + (r.status === 'spa' && r.heldDays ? ` (held ${r.heldDays} days)` : '') + (r.isLate ? ' (paid late)' : '')),
         C.s([r.docs.buyer.length ? `Deposit slip (${r.docs.buyer.length})` : '', r.docs.remit.length ? `Remittance receipt (${r.docs.remit.length})` : ''].filter(Boolean).join(', ')),
-        C.s(r.notes)
+        C.s(r.notes),
+        r.usd != null ? C.s(r.byMe ? 'You' : name) : C.s(''),
+        r.repay ? C.n(r.repay, XL_USD) : C.s('')
       ]);
     });
     const last = rows.length + 1;
@@ -2317,11 +2614,35 @@
     const sumCol = (col, v, z) => C.f(`SUM(${col}2:${col}${last})`, v, z);
     ledger.push([
       C.s(''), C.s('Total'), C.s(''), sumCol('D', rows.reduce((a, r) => a + r.amountDue, 0), XL_PHP), C.s(''), C.s(''),
-      sumCol('G', t.penalties, XL_PHP), sumCol('H', t.collected, XL_PHP), C.s(''), C.s(''),
-      sumCol('K', t.usd, XL_USD), sumCol('L', t.fees, XL_USD), sumCol('M', t.bank, XL_USD), sumCol('N', t.net, XL_USD)
+      sumCol('G', t.penalties, XL_PHP), sumCol('H', t.collectedInst, XL_PHP), C.s(''), C.s(''),
+      sumCol('K', t.usdInst, XL_USD), sumCol('L', t.feesInst, XL_USD), sumCol('M', t.bankInst, XL_USD), sumCol('N', t.netInst, XL_USD),
+      C.s(''), C.s(''), C.s(''), C.s(''), C.s(''), C.s(''), sumCol('U', round2(rows.reduce((a, r) => a + r.repay, 0)), XL_USD)
     ]);
-    const wsLedger = makeSheet(ledger, [5, 16, 13, 17, 15, 9, 14, 20, 15, 16, 15, 19, 16, 20, 20, 18, 30, 32, 30]);
-    wsLedger['!autofilter'] = { ref: `A1:S${last}` };
+    const wsLedger = makeSheet(ledger, [5, 16, 13, 17, 15, 9, 14, 20, 15, 16, 15, 19, 16, 20, 20, 18, 30, 32, 30, 18, 18]);
+    wsLedger['!autofilter'] = { ref: `A1:U${last}` };
+
+    // Downpayment and other remittances
+    const ex = allExtras();
+    const other = [['Payment', 'Date buyer paid', 'Amount received (PHP)', 'Conversion date', 'BPI rate (PHP/USD)', 'Amount sent (USD)',
+      'SPA service fee (USD)', 'Bank charge (USD)', 'Bank charge paid by', 'Repaid to you (USD)', `Net to ${name} (USD)`, `Date sent to ${name}`, 'Reference no.', 'Status', 'Proof attached', 'Notes']];
+    ex.forEach((r, k) => {
+      const x = k + 2;
+      other.push([C.s(r.label), C.d(r.received), C.n(r.amountPHP, XL_PHP), C.d(r.convDate), C.n(r.rate, XL_RATE), C.n(r.usd, XL_USD),
+        r.usd != null ? C.n(r.fee, XL_USD) : C.s(''), r.usd != null ? C.n(r.bank, XL_USD) : C.s(''), r.usd != null ? C.s(r.byMe ? 'You' : name) : C.s(''),
+        r.repay ? C.n(r.repay, XL_USD) : C.s(''),
+        C.f(`IF(ISNUMBER(F${x}),F${x}-N(G${x})-IF(I${x}="You",0,N(H${x}))-N(J${x}),"")`, r.net, XL_USD),
+        C.d(r.sentDate), C.s(r.ref), C.s(r.status === 'sent' ? `Sent to ${name}` : `With SPA${r.heldDays ? ` (held ${r.heldDays} days)` : ''}`),
+        C.s([r.docs.buyer.length ? `Deposit slip (${r.docs.buyer.length})` : '', r.docs.remit.length ? `Remittance receipt (${r.docs.remit.length})` : ''].filter(Boolean).join(', ')),
+        C.s(r.notes)]);
+    });
+    const ol = ex.length + 1;
+    const exSum = (f) => round2(ex.reduce((a, r) => a + (f(r) || 0), 0));
+    if (ex.length) {
+      other.push([C.s('Total'), C.s(''), C.f(`SUM(C2:C${ol})`, exSum((r) => r.amountPHP), XL_PHP), C.s(''), C.s(''),
+        C.f(`SUM(F2:F${ol})`, exSum((r) => r.usd), XL_USD), C.f(`SUM(G2:G${ol})`, exSum((r) => r.fee), XL_USD), C.f(`SUM(H2:H${ol})`, exSum((r) => r.bank), XL_USD),
+        C.s(''), C.f(`SUM(J2:J${ol})`, exSum((r) => r.repay), XL_USD), C.f(`SUM(K2:K${ol})`, exSum((r) => r.net), XL_USD)]);
+    } else other.push([C.s('None recorded')]);
+    const wsOther = makeSheet(other, [30, 15, 20, 15, 16, 17, 19, 16, 18, 18, 20, 20, 20, 24, 32, 40]);
 
     // SPA service fees
     const feeRows = rows.filter((r) => r.usd != null);
@@ -2337,9 +2658,9 @@
     });
     if (feeRows.length) {
       const fl = feeRows.length + 1;
-      fees.push([C.s(''), C.s('Total'), C.s(''), C.s(''), C.f(`SUM(E2:E${fl})`, t.fees, XL_USD), C.s(''),
+      fees.push([C.s(''), C.s('Total'), C.s(''), C.s(''), C.f(`SUM(E2:E${fl})`, t.feesInst, XL_USD), C.s(''),
         C.f(`SUM(G2:G${fl})`, round2(feeRows.reduce((a, r) => a + round2(r.fee * r.rate), 0)), XL_PHP), C.s(''),
-        C.f(`SUM(I2:I${fl})`, t.bank, XL_USD)]);
+        C.f(`SUM(I2:I${fl})`, t.bankInst, XL_USD)]);
     } else {
       fees.push([C.s(''), C.s('No conversions recorded yet')]);
     }
@@ -2377,14 +2698,25 @@
       [C.s('Totals')],
       [C.s('Installments received from buyer'), C.n(t.receivedCount)],
       [C.s(`Installments sent to ${name}`), C.n(t.sentCount)],
-      [C.s('Collected from buyer (PHP)'), C.f(ref('H'), t.collected, XL_PHP)],
+      [C.s('Installments collected from buyer (PHP)'), C.f(ref('H'), t.collectedInst, XL_PHP)],
       [C.s('Late penalties (PHP)'), C.f(ref('G'), t.penalties, XL_PHP)],
-      [C.s('Converted to USD'), C.f(ref('K'), t.usd, XL_USD)],
-      [C.s('SPA service fees (USD)'), C.f(ref('L'), t.fees, XL_USD)],
-      [C.s('Bank charges (USD)'), C.f(ref('M'), t.bank, XL_USD)],
-      [C.s(`Net to ${name}, sent and pending (USD)`), C.f(ref('N'), t.net, XL_USD)],
+      [C.s('Installments converted to USD'), C.f(ref('K'), t.usdInst, XL_USD)],
+      [C.s('SPA service fees on installments (USD)'), C.f(ref('L'), t.feesInst, XL_USD)],
+      [C.s('Bank charges on installments (USD)'), C.f(ref('M'), t.bankInst, XL_USD)],
+      [C.s(`Installments net to ${name} (USD)`), C.f(ref('N'), t.netInst, XL_USD)],
+      [],
+      [C.s('Downpayment and other remittances')],
+      [C.s('Collected from buyer (PHP)'), C.n(exSum((r) => r.amountPHP), XL_PHP)],
+      [C.s(`Net to ${name} (USD)`), C.n(exSum((r) => r.net), XL_USD)],
+      [],
+      [C.s('All payments')],
+      [C.s('Collected from buyer (PHP)'), C.n(t.collected, XL_PHP)],
+      [C.s(`Net to ${name}, sent and pending (USD)`), C.n(t.net, XL_USD)],
       [C.s(`Already sent to ${name} (USD)`), C.n(t.netSent, XL_USD)],
       [C.s(`Waiting to be sent to ${name} (USD)`), C.n(t.netPending, XL_USD)],
+      [C.s('Bank charges you paid yourself (USD)'), C.n(t.bankByMe, XL_USD)],
+      [C.s('Repaid to you so far (USD)'), C.n(t.repaid, XL_USD)],
+      [C.s(`${name} still owes you (USD)`), C.n(Math.max(0, t.owed), XL_USD)],
       [C.s('Principal balance remaining (PHP)'), C.n(round2(t.balance), XL_PHP)]
     ];
     const wsSum = makeSheet(summary, [42, 24]);
@@ -2392,6 +2724,7 @@
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, wsSum, 'Summary');
     XLSX.utils.book_append_sheet(wb, wsLedger, 'Payment Ledger');
+    XLSX.utils.book_append_sheet(wb, wsOther, 'Other Remittances');
     XLSX.utils.book_append_sheet(wb, wsFees, 'SPA Service Fees');
     XLSX.utils.book_append_sheet(wb, wsAm, 'Amortization');
     XLSX.writeFile(wb, `Payments-to-${name.replace(/[^\w-]+/g, '-')}-${todayISO()}.xlsx`);
