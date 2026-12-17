@@ -1,8 +1,9 @@
 // Offline support for Payments to Uncle Tony.
 // The app page is fetched fresh when online (so updates show up) and served from cache when offline.
 // Libraries from the CDNs are cached the first time they load.
-const CACHE = 'utp-v3';
-const CORE = ['./', './index.html', './icon.svg', './favicon-32.png', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './manifest.webmanifest'];
+const PREFIX = 'utp-';   // only this app's own caches: other isaymotion apps share this origin's cache storage
+const CACHE = PREFIX + 'v4';
+const CORE = ['./js/offline.js', './offline-files.json', './', './index.html', './icon.svg', './favicon-32.png', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './manifest.webmanifest'];
 const CDN = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com', 'tessdata.projectnaptha.com'];
 
 self.addEventListener('install', (e) => {
@@ -12,7 +13,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
